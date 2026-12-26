@@ -7,7 +7,7 @@ public class QuestManager {
         AUTO, KILL_ANY, KILL_ZOMBIE, KILL_ALL_TYPES, HIT_MOB,
         CRAFT_ITEM, HAVE_ITEM, FIND_ITEM, WATCH_ZOMBIE,
         GET_INFECTED, DIE_AND_RESPAWN, FIND_VILLAGE, FIND_LOST_CITY,
-        ANY_EXPLOSION, WALK_DISTANCE, NOTE_DROP, NUKE_EXPLODE
+        ANY_EXPLOSION, WALK_DISTANCE, NOTE_DROP, ARM_BOMB
     }
 
     public record Quest(String id, String group, String title, String hint,
@@ -102,8 +102,8 @@ public class QuestManager {
 
         // Финал
         new Quest("q26", "", "ИЗВЕСТЕН №23",
-            "Взорви ядерную или термоядерную бомбу.",
-            QuestType.NUKE_EXPLODE, 1, null)
+            "Запусти таймер на ядерной или термоядерной бомбе.",
+            QuestType.ARM_BOMB, 1, null)
     );
 
     public static final Map<UUID, Set<String>> COMPLETED = new HashMap<>();
