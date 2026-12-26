@@ -1,5 +1,7 @@
 package com.lastshelter;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
@@ -9,9 +11,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
@@ -24,7 +27,7 @@ public class QuestEvents {
     private static final Set<UUID> HAS_DIED = new HashSet<>();
 
     @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingHurt(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof LivingEntity
                 && event.getSource().getEntity() instanceof ServerPlayer player) {
             complete(player, "q3");
@@ -66,8 +69,10 @@ public class QuestEvents {
 
     private static ItemStack createNote() {
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        var tag = book.getOrCreateTag();
-        var display = tag.getCompound("display");
+
+        CompoundTag tag = new CompoundTag();
+
+        CompoundTag display = new CompoundTag();
         display.putString("Title", "Предсмертная записка");
         display.putString("Author", "Неизвестный №22");
         tag.put("display", display);
@@ -80,6 +85,8 @@ public class QuestEvents {
         pages.add(StringTag.valueOf("{\"text\":\"День 9. Я укушен. Не сильно. Но я знаю, что это значит. Я уже чувствую, как холодеют пальцы.\"}"));
         pages.add(StringTag.valueOf("{\"text\":\"День 10. Если ты читаешь это — ты ещё жив. Значит, у тебя есть шанс. Не трать его.\\n\\nПрости, что не смог. — Неизвестный №22\"}"));
         tag.put("pages", pages);
+
+        book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return book;
     }
 
