@@ -6,7 +6,7 @@ license = "MIT"
 modId = "lastshelter"
 version = "1.0.0"
 displayName = "Последнее убежище"
-description = "Интерфейс заданий с финальным ядерным взрывом Kiloton"
+description = "Интерфейс заданий с финальным запуском таймера бомбы Kiloton"
 
 [[dependencies.lastshelter]]
 modId = "neoforge"
