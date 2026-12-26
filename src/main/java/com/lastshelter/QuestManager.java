@@ -1,40 +1,135 @@
 package com.lastshelter;
 
-import net.minecraft.network.chat.Component;
 import java.util.*;
 
 public class QuestManager {
-    public record Quest(String id, String title, String hint, int targetKills) {}
+    public enum QuestType {
+        AUTO, KILL_ANY, KILL_ZOMBIE, KILL_ALL_TYPES, HIT_MOB,
+        CRAFT_ITEM, HAVE_ITEM, FIND_ITEM, WATCH_ZOMBIE,
+        GET_INFECTED, DIE_AND_RESPAWN, FIND_VILLAGE, FIND_LOST_CITY,
+        ANY_EXPLOSION, WALK_DISTANCE, NOTE_DROP, NUKE_EXPLODE
+    }
+
+    public record Quest(String id, String group, String title, String hint,
+                        QuestType type, int target, String itemId) {}
 
     public static final List<Quest> QUESTS = List.of(
-        new Quest("q1", "Первая ночь", "Убей 10 зомби, чтобы доказать, что ты выжил.", 10),
-        new Quest("q2", "Гроза орды", "Убей 50 зомби. Орда растёт.", 50),
-        new Quest("q3", "Последний рубеж", "Убей 100 зомби. После этого упадёт бомба.", 100)
+        // Группа 1
+        new Quest("q1", "Последний отсчёт: Начало", "НЕИЗВЕСТЕН №23",
+            "Вы — тайный агент организации SURICAT. Ваша миссия: провести последнее уничтожение ЗОМБИ ЛИХОРАДКИ в секторе №23 западной Европы. Желаем удачи...",
+            QuestType.AUTO, 0, null),
+        new Quest("q2", "Последний отсчёт: Начало", "Шо ты, голова?",
+            "Собери цветы. Сплети венок. Он поможет тебе не сойти с ума.",
+            QuestType.HAVE_ITEM, 1, "sanity:garland"),
+        new Quest("q3", "Последний отсчёт: Начало", "Это кровь?",
+            "Ударь любого моба.",
+            QuestType.HIT_MOB, 1, null),
+        new Quest("q4", "Последний отсчёт: Начало", "Да, это кровь",
+            "Убей любого моба.",
+            QuestType.KILL_ANY, 1, null),
+        new Quest("q5", "Последний отсчёт: Начало", "Готов ко всему!",
+            "Скрафти железный меч.",
+            QuestType.HAVE_ITEM, 1, "minecraft:iron_sword"),
+
+        // Группа 2
+        new Quest("q6", "Последний отсчёт: Контакт", "Пистолетов",
+            "Найди любой пистолет из TaCZ.",
+            QuestType.FIND_ITEM, 1, "tacz:pistol"),
+        new Quest("q7", "Последний отсчёт: Контакт", "Большая штука",
+            "Найди любое оружие TaCZ, кроме пистолетов.",
+            QuestType.FIND_ITEM, 1, "tacz:gun"),
+        new Quest("q8", "Последний отсчёт: Контакт", "Первый контакт",
+            "Посмотри на любого зомби.",
+            QuestType.WATCH_ZOMBIE, 1, null),
+        new Quest("q9", "Последний отсчёт: Контакт", "Больна, больна!",
+            "Пусть зомби тебя укусит. Молоко спасёт.",
+            QuestType.GET_INFECTED, 1, null),
+        new Quest("q10", "Последний отсчёт: Контакт", "Воскресенье",
+            "Умри и возродись.",
+            QuestType.DIE_AND_RESPAWN, 1, null),
+
+        // Группа 3
+        new Quest("q11", "Последний отсчёт: Исследование", "Выжившие",
+            "Найди деревню.",
+            QuestType.FIND_VILLAGE, 1, null),
+        new Quest("q12", "Последний отсчёт: Исследование", "Невыжившие",
+            "Найди заброшенную деревню или город из The Lost Cities.",
+            QuestType.FIND_LOST_CITY, 1, null),
+        new Quest("q13", "Последний отсчёт: Исследование", "Это что такое?",
+            "Получи любой предмет Superb Warfare.",
+            QuestType.FIND_ITEM, 1, "superbwarfare:"),
+        new Quest("q14", "Последний отсчёт: Исследование", "БАБАХ!",
+            "Пусть в мире произойдёт любой взрыв.",
+            QuestType.ANY_EXPLOSION, 1, null),
+        new Quest("q15", "Последний отсчёт: Исследование", "Бегун на унитазе",
+            "Пройди 10000 блоков пешком.",
+            QuestType.WALK_DISTANCE, 10000, null),
+
+        // Группа 4
+        new Quest("q16", "Последний отсчёт: Оборона", "Десятка",
+            "Убей 10 любых зомби.",
+            QuestType.KILL_ZOMBIE, 10, null),
+        new Quest("q17", "Последний отсчёт: Оборона", "Махму.. нет, не надо",
+            "Убей 25 зомби.",
+            QuestType.KILL_ZOMBIE, 25, null),
+        new Quest("q18", "Последний отсчёт: Оборона", "Я зол и разгневан",
+            "Убей 50 зомби.",
+            QuestType.KILL_ZOMBIE, 50, null),
+        new Quest("q19", "Последний отсчёт: Оборона", "Тед Банди",
+            "Убей все виды зомби из ZombiesEverywhere.",
+            QuestType.KILL_ALL_TYPES, 6, null),
+        new Quest("q20", "Последний отсчёт: Оборона", "Предсмертная записка",
+            "Убей зомби. С шансом 1 к 100 выпадет записка.",
+            QuestType.NOTE_DROP, 1, null),
+
+        // Группа 5
+        new Quest("q21", "Последний отсчёт: Уничтожение", "Начало или конец?",
+            "Получи урановую руду из Kiloton.",
+            QuestType.HAVE_ITEM, 1, "kiloton:uranium_ore"),
+        new Quest("q22", "Последний отсчёт: Уничтожение", "Из грязи в князи",
+            "Получи обогащённый уран.",
+            QuestType.HAVE_ITEM, 1, "kiloton:enriched_uranium"),
+        new Quest("q23", "Последний отсчёт: Уничтожение", "Так всё таки, начало или конец?",
+            "Получи плутоний.",
+            QuestType.HAVE_ITEM, 1, "kiloton:plutonium"),
+        new Quest("q24", "Последний отсчёт: Уничтожение",
+            "код исполнения 11010000 10111111 11010000 10111000 11010000 10110100 11010000 10111110 11010001 10000000",
+            "Получи ядерную или термоядерную бомбу.",
+            QuestType.HAVE_ITEM, 1, "kiloton:nuclear_bomb"),
+        new Quest("q25", "Последний отсчёт: Уничтожение", "Надеюсь спасёт",
+            "Получи Гермодверь.",
+            QuestType.HAVE_ITEM, 1, "kiloton:hermetic_door"),
+
+        // Финал
+        new Quest("q26", "", "ИЗВЕСТЕН №23",
+            "Взорви ядерную или термоядерную бомбу.",
+            QuestType.NUKE_EXPLODE, 1, null)
     );
 
+    public static final Map<UUID, Set<String>> COMPLETED = new HashMap<>();
     public static final Map<UUID, Integer> KILLS = new HashMap<>();
-    public static final Map<UUID, Integer> COMPLETED = new HashMap<>();
+    public static final Map<UUID, Double> WALKED = new HashMap<>();
+    public static final Set<UUID> NOTE_DROPPED = new HashSet<>();
 
-    public static int getKills(UUID player) {
-        return KILLS.getOrDefault(player, 0);
-    }
+    public static int getKills(UUID player) { return KILLS.getOrDefault(player, 0); }
+    public static void addKill(UUID player) { KILLS.merge(player, 1, Integer::sum); }
 
-    public static void addKill(UUID player) {
-        KILLS.merge(player, 1, Integer::sum);
-    }
+    public static double getWalked(UUID player) { return WALKED.getOrDefault(player, 0.0); }
+    public static void addWalked(UUID player, double dist) { WALKED.merge(player, dist, Double::sum); }
 
     public static boolean isCompleted(UUID player, String questId) {
-        return COMPLETED.getOrDefault(player, 0) >= indexOf(questId) + 1;
+        return COMPLETED.getOrDefault(player, Set.of()).contains(questId);
     }
 
     public static void markCompleted(UUID player, String questId) {
-        COMPLETED.merge(player, 1, Integer::sum);
+        COMPLETED.computeIfAbsent(player, k -> new HashSet<>()).add(questId);
     }
 
-    private static int indexOf(String id) {
-        for (int i = 0; i < QUESTS.size(); i++) {
-            if (QUESTS.get(i).id().equals(id)) return i;
-        }
-        return -1;
+    public static boolean hasNoteDropped(UUID player) {
+        return NOTE_DROPPED.contains(player);
+    }
+
+    public static void setNoteDropped(UUID player) {
+        NOTE_DROPPED.add(player);
     }
 }
