@@ -13,7 +13,8 @@ public class QuestCommand {
             Commands.literal("quests")
                 .executes(ctx -> {
                     if (ctx.getSource().getPlayer() instanceof ServerPlayer sp) {
-                        sp.sendSystemMessage(Component.literal("§eОткрой экран заданий на клиенте клавишей или командой /questsui"));
+                        sp.sendSystemMessage(Component.literal(
+                            "§eОткрой экран заданий на клиенте (позже — клавишей)."));
                     }
                     return 1;
                 })
