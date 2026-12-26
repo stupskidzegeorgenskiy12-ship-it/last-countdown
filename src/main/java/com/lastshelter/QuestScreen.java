@@ -12,22 +12,26 @@ public class QuestScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         this.renderBackground(g, mouseX, mouseY, partialTick);
-        int y = 40;
         g.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
 
         var player = this.minecraft.player;
         if (player == null) return;
-        int kills = QuestManager.getKills(player.getUUID());
 
+        int y = 50;
+        String lastGroup = "";
         for (var q : QuestManager.QUESTS) {
+            if (!q.group().equals(lastGroup)) {
+                lastGroup = q.group();
+                g.drawString(this.font, "§6§l" + lastGroup, 20, y, 0xFFAA00);
+                y += 14;
+            }
             boolean done = QuestManager.isCompleted(player.getUUID(), q.id());
-            String status = done ? "§a[ВЫПОЛНЕНО]" : "§e[В ПРОЦЕССЕ]";
-            g.drawString(this.font, status + " §f" + q.title(), 40, y, 0xFFFFFF);
-            g.drawString(this.font, "§7" + q.hint(), 50, y + 12, 0xAAAAAA);
-            g.drawString(this.font, "§7Прогресс: " + Math.min(kills, q.targetKills()) + "/" + q.targetKills(), 50, y + 24, 0xAAAAAA);
-            y += 50;
+            String status = done ? "§a[✔]" : "§e[ ]";
+            g.drawString(this.font, status + " §f" + q.title(), 30, y, 0xFFFFFF);
+            g.drawString(this.font, "§7" + q.hint(), 40, y + 11, 0xAAAAAA);
+            y += 26;
+            if (y > this.height - 40) break;
         }
-        g.drawString(this.font, "§7Всего убито: " + kills, 40, this.height - 30, 0xAAAAAA);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
