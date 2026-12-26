@@ -22,8 +22,10 @@ public class QuestScreen extends Screen {
         for (var q : QuestManager.QUESTS) {
             if (!q.group().equals(lastGroup)) {
                 lastGroup = q.group();
-                g.drawString(this.font, "§6§l" + lastGroup, 20, y, 0xFFAA00);
-                y += 14;
+                if (!lastGroup.isEmpty()) {
+                    g.drawString(this.font, "§6§l" + lastGroup, 20, y, 0xFFAA00);
+                    y += 14;
+                }
             }
             boolean done = QuestManager.isCompleted(player.getUUID(), q.id());
             String status = done ? "§a[✔]" : "§e[ ]";
