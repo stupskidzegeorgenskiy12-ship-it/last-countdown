@@ -27,6 +27,13 @@ public class QuestEvents {
     private static final Set<UUID> HAS_DIED = new HashSet<>();
 
     @SubscribeEvent
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            complete(player, "q1");
+        }
+    }
+
+    @SubscribeEvent
     public static void onLivingHurt(LivingDamageEvent.Post event) {
         if (event.getEntity() instanceof LivingEntity
                 && event.getSource().getEntity() instanceof ServerPlayer player) {
