@@ -83,7 +83,6 @@ public class QuestScreen extends Screen {
             case ARM_BOMB -> sb.append("Активировать таймер на ядерной или термоядерной бомбе.");
         }
         sb.append("\n\n§7Группа: §f").append(q.group().isEmpty() ? "Финал" : q.group());
-        sb.append("\n§7ID задания: §f").append(q.id());
         if (QuestManager.isCompleted(uuid, q.id())) {
             sb.append("\n§aСтатус: ВЫПОЛНЕНО");
         } else {
@@ -169,7 +168,6 @@ public class QuestScreen extends Screen {
 
                 Entity ent = QuestVisuals.getEntity(q);
                 if (ent != null) {
-                    // Увеличенный моб в списке
                     QuestVisuals.renderEntity(g, ent, listX + 21, ry + 43, 16.0f, now);
                 } else {
                     ItemStack icon = QuestVisuals.getPrimaryItem(q);
@@ -228,8 +226,8 @@ public class QuestScreen extends Screen {
                     lineY += 10;
                 }
 
-                int boxY = detY + 54;
-                int boxH = detH - 88;
+                int boxY = detY + 52;
+                int boxH = detH - 90;
                 int itemBoxW = 130;
                 int recBoxX = detX + itemBoxW + 6;
                 int recBoxW = detW - itemBoxW - 12;
@@ -243,7 +241,6 @@ public class QuestScreen extends Screen {
 
                 Entity ent = QuestVisuals.getEntity(sel);
                 if (ent != null) {
-                    // Крупный 3D-моб в детальной панели
                     QuestVisuals.renderEntity(g, ent, px, boxY + boxH - 10 + bob, 38.0f, now);
                 } else {
                     ItemStack preview = QuestVisuals.getPrimaryItem(sel);
@@ -257,13 +254,12 @@ public class QuestScreen extends Screen {
                     }
                 }
 
-                // Правая панель: рецепт (если есть) + прокручиваемое подробное описание
                 g.fill(recBoxX, boxY, recBoxX + recBoxW, boxY + boxH, 0xFF10151A);
                 g.fill(recBoxX, boxY, recBoxX + recBoxW, boxY + 1, 0x60FFFFFF);
 
                 QuestVisuals.RecipeData recipe = QuestVisuals.getRecipe(sel);
-                int descY = boxY + 14;
-                int descH = boxH - 18;
+                int headerY;
+                int descY;
 
                 if (recipe != null) {
                     g.drawString(this.font, "§8СХЕМА КРАФТА", recBoxX + 4, boxY + 4, 0x777777);
@@ -299,11 +295,18 @@ public class QuestScreen extends Screen {
                     g.drawString(this.font, "§f" + this.font.plainSubstrByWidth(outName, recBoxW - 8),
                         recBoxX + 4, boxY + 66, 0xCCCCCC);
 
-                    descY = boxY + 78;
-                    descH = boxH - 82;
+                    headerY = boxY + 78;
+                    descY = boxY + 89;
+                } else {
+                    headerY = boxY + 4;
+                    descY = boxY + 15;
                 }
 
-                g.drawString(this.font, "§8ОПИСАНИЕ ЗАДАНИЯ / ЦЕЛЬ", recBoxX + 4, descY - 10, 0x777777);
+                g.drawString(this.font, "§8ОПИСАНИЕ ЗАДАНИЯ / ЦЕЛЬ", recBoxX + 4, headerY, 0x777777);
+
+                int bottomReserved = 12;
+                int descBottom = boxY + boxH - bottomReserved;
+                int descH = Math.max(10, descBottom - descY);
 
                 String details = buildDetails(uuid, sel);
                 List<FormattedCharSequence> dLines = this.font.split(Component.literal(details), recBoxW - 16);
@@ -316,11 +319,11 @@ public class QuestScreen extends Screen {
                 int descAreaX = recBoxX + 2;
                 int descAreaW = recBoxW - 4;
 
-                g.enableScissor(descAreaX, descY, descAreaX + descAreaW, descY + descH);
+                g.enableScissor(descAreaX, descY, descAreaX + descAreaW, descBottom);
                 int startLineY = descY - (int)detailScroll;
                 for (int i = 0; i < dLines.size(); i++) {
                     int ly = startLineY + i * 10;
-                    if (ly + 10 < descY || ly > descY + descH) continue;
+                    if (ly + 10 < descY || ly > descBottom) continue;
                     g.drawString(this.font, dLines.get(i), recBoxX + 5, ly, 0xCCCCCC, false);
                 }
                 g.disableScissor();
@@ -333,13 +336,13 @@ public class QuestScreen extends Screen {
                     int thumbH = Math.max(10, (int)(trackH * ((float)descH / contentH)));
                     int thumbY = trackY + (int)((trackH - thumbH) * (detailScroll / maxScroll));
                     g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, color | 0xFF000000);
-                    g.drawString(this.font, "§8[колесо мыши — прокрутка]", recBoxX + 4, boxY + boxH - 10, 0x666666);
                 }
+                g.drawString(this.font, "§8[колесо мыши — прокрутка]", recBoxX + 4, boxY + boxH - 10, 0x666666);
 
                 int prog = QuestManager.getProgress(uuid, sel);
                 int target = sel.target();
                 int barX = detX + 4;
-                int barY = detY + detH - 22;
+                int barY = detY + detH - 20;
                 int barW = detW - 8;
                 g.drawString(this.font, "§7СТАТУС ВЫПОЛНЕНИЯ:", barX, barY - 11, 0xAAAAAA);
                 g.fill(barX, barY, barX + barW, barY + 6, 0xFF0A0D10);
