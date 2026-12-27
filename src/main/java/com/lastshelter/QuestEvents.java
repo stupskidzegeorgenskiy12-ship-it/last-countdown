@@ -134,9 +134,10 @@ public class QuestEvents {
             "День 10. Если ты читаешь это — ты ещё жив. Значит, у тебя есть шанс. Не трать его.\n\nПрости, что не смог. — Неизвестный №22"
         );
 
-        List<Filterable<String>> pages = new ArrayList<>();
+        // В 1.21.1 WrittenBookContent ожидает List<Filterable<Component>>
+        List<Filterable<Component>> pages = new ArrayList<>();
         for (String t : pageTexts) {
-            pages.add(new Filterable<>(t, null));
+            pages.add(new Filterable<>(Component.literal(t), null));
         }
 
         WrittenBookContent content = new WrittenBookContent(
