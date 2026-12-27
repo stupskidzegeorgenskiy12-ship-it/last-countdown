@@ -6,7 +6,8 @@ license = "MIT"
 modId = "lastshelter"
 version = "1.0.0"
 displayName = "Last Shelter"
-description = "Quest interface with final bomb timer via Kiloton"
+description = "Quest interface with Kiloton finale"
+
 [[dependencies.lastshelter]]
 modId = "neoforge"
 type = "required"
