@@ -8,7 +8,12 @@ public class QuestKeyHandler {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         while (QuestKeybind.OPEN_QUESTS.consumeClick()) {
-            Minecraft.getInstance().setScreen(new QuestScreen());
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.screen == null) {
+                mc.setScreen(new QuestScreen());
+            } else if (mc.screen instanceof QuestScreen) {
+                mc.setScreen(null);
+            }
         }
     }
 }
