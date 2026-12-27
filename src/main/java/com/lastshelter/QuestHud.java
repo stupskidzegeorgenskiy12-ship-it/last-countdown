@@ -58,7 +58,6 @@ public class QuestHud {
         Entity ent = QuestVisuals.getEntity(q);
         if (ent != null) {
             int bob = (int)(Math.sin(now / 800.0) * 1.0);
-            // Увеличенный моб в HUD
             QuestVisuals.renderEntity(g, ent, x + 21, y + 44 + bob, 13.5f, now);
         } else {
             ItemStack icon = QuestVisuals.getPrimaryItem(q);
@@ -106,33 +105,4 @@ public class QuestHud {
 
         int x = -240 + (int)(slide * 248);
         int y = 22;
-        int w = 228;
-        int h = 36;
-        int color = QuestManager.getGroupColor(q.group());
-
-        int bg = (alpha << 24) | 0x0E1318;
-        int accent = (alpha << 24) | (color & 0xFFFFFF);
-
-        g.fill(x, y, x + w, y + h, bg);
-        g.fill(x, y, x + 4, y + h, accent);
-
-        g.enableScissor(x, y, x + w, y + h);
-        g.drawString(mc.font, "§a✔ ЗАДАНИЕ ВЫПОЛНЕНО", x + 10, y + 4, 0x4FCF6F | (alpha << 24));
-        g.drawString(mc.font, "§f" + mc.font.plainSubstrByWidth(q.title(), w - 20), x + 10, y + 15,
-            0xFFFFFF | (alpha << 24), false);
-        g.drawString(mc.font, "§7" + mc.font.plainSubstrByWidth(q.shortHint(), w - 20), x + 10, y + 25,
-            0xAAAAAA | (alpha << 24), false);
-        g.disableScissor();
-    }
-
-    private static String shortGroup(String group) {
-        return switch (group) {
-            case "Последний отсчёт: Начало" -> "НАЧАЛО";
-            case "Последний отсчёт: Контакт" -> "КОНТАКТ";
-            case "Последний отсчёт: Исследование" -> "ИССЛЕД.";
-            case "Последний отсчёт: Оборона" -> "ОБОРОНА";
-            case "Последний отсчёт: Уничтожение" -> "УНИЧТ.";
-            default -> "ФИНАЛ";
-        };
-    }
-}
+        int
