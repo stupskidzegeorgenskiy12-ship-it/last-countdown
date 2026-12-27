@@ -48,36 +48,17 @@ public class QuestVisuals {
         return new ItemStack(item);
     }
 
-    // TaCZ: все пушки имеют ID tacz:modern_kinetic_gun; без компонента GunId модель "битая"
     public static ItemStack createTaczGun() {
         Item gunItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("tacz:modern_kinetic_gun"));
         if (gunItem == Items.AIR) return new ItemStack(Items.CROSSBOW);
         ItemStack stack = new ItemStack(gunItem);
-
         try {
             CompoundTag tag = new CompoundTag();
             tag.putString("GunId", "tacz:ak47");
             tag.putString("AmmoCount", "30");
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         } catch (Throwable ignored) {}
-
-        try {
-            for (var entry : BuiltInRegistries.DATA_COMPONENT_TYPE.entrySet()) {
-                ResourceLocation key = entry.getKey().location();
-                if (!key.getNamespace().equals("tacz") && !key.getPath().contains("gun")) continue;
-                var type = entry.getValue();
-                try {
-                    if (type.codec() != null) {
-                        // Пробуем строку через кодек/рефлексию не трогаем — оставляем CUSTOM_DATA выше
-                    }
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-
-        // Если не удалось привязать компонент и игра рисует missing-текстуру, даём ванильный fallback
-        if (stack.getComponentsPatch().isEmpty()) {
-            return new ItemStack(Items.CROSSBOW);
-        }
+        if (stack.getComponentsPatch().isEmpty()) return new ItemStack(Items.CROSSBOW);
         return stack;
     }
 
@@ -112,11 +93,11 @@ public class QuestVisuals {
         return created;
     }
 
-    // footY — координата ног в GUI (модель растёт вверх от неё)
     public static void renderEntity(GuiGraphics g, Entity entity, int x, int footY, float scale, long now) {
         if (entity == null) return;
         Minecraft mc = Minecraft.getInstance();
-        float yaw = (float)((now / 25.0) % 360.0);
+        // медленное вращение
+        float yaw = (float)((now / 130.0) % 360.0);
         g.pose().pushPose();
         g.pose().translate(x, footY, 50.0);
         g.pose().scale(scale, -scale, scale);
@@ -202,27 +183,6 @@ public class QuestVisuals {
         }
     }
 
-    public static void drawDitherBand(GuiGraphics g, int x, int y, int w, int h, int color, int phase) {
-        int a = (color >> 24) & 0xFF;
-        if (a == 0) a = 0x80;
-        int rgb = color & 0xFFFFFF;
-        for (int dy = 0; dy < h; dy++) {
-            for (int dx = 0; dx < w; dx++) {
-                int check = ((dx + dy + phase) & 1);
-                int dens = (dx * 4) / Math.max(1, w);
-                boolean draw = switch (dens) {
-                    case 0 -> true;
-                    case 1 -> ((dx + dy + phase) % 3 != 0);
-                    case 2 -> check == 0;
-                    default -> ((dx + phase) & 1) == 0 && ((dy) & 1) == 0;
-                };
-                if (draw) {
-                    g.fill(x + dx, y + dy, x + dx + 1, y + dy + 1, (a << 24) | rgb);
-                }
-            }
-        }
-    }
-
     public static void drawRadar(GuiGraphics g, int cx, int cy, int r, int color, long now) {
         int dark = (0x60 << 24) | (color & 0xFFFFFF);
         g.fill(cx - r, cy, cx + r + 1, cy + 1, dark);
@@ -230,16 +190,17 @@ public class QuestVisuals {
         for (int ring = r / 2; ring <= r; ring += Math.max(4, r / 2)) {
             drawCircle(g, cx, cy, ring, dark);
         }
-        double angle = (now % 2000) / 2000.0 * Math.PI * 2.0;
+        // медленнее развёртка
+        double angle = (now % 9000) / 9000.0 * Math.PI * 2.0;
         for (int step = 0; step < r; step++) {
             int px = cx + (int)(Math.cos(angle) * step);
             int py = cy + (int)(Math.sin(angle) * step);
             g.fill(px, py, px + 1, py + 1, color);
         }
-        if ((now / 400) % 2 == 0) {
+        if ((now / 1500) % 2 == 0) {
             g.fill(cx + r / 3, cy - r / 3, cx + r / 3 + 2, cy - r / 3 + 2, 0xFFFF4040);
         }
-        if ((now / 600) % 2 == 0) {
+        if ((now / 2100) % 2 == 0) {
             g.fill(cx - r / 2, cy + r / 4, cx - r / 2 + 2, cy + r / 4 + 2, 0xFF40FF80);
         }
     }
@@ -258,7 +219,8 @@ public class QuestVisuals {
         g.fill(x, y + h / 2, x + w, y + h / 2 + 1, (0x40 << 24) | (color & 0xFFFFFF));
         int prevY = y + h / 2;
         for (int i = 0; i < w; i++) {
-            double t = (now / 180.0) + i * 0.25;
+            // медленнее волна
+            double t = (now / 750.0) + i * 0.25;
             int py = y + h / 2 + (int)(Math.sin(t) * Math.cos(t * 0.37) * (h / 2 - 1));
             int y1 = Math.min(prevY, py);
             int y2 = Math.max(prevY, py);
