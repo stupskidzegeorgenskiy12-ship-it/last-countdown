@@ -127,10 +127,9 @@ public class QuestScreen extends Screen {
                 QuestVisuals.drawDitherBand(g, listX + listW - 28, ry + 2, 24, rowH - 4,
                     0x40 << 24 | (color & 0xFFFFFF), (int)(now / 150));
 
-                // Иконка / 3D-сущность
                 Entity ent = QuestVisuals.getEntity(q);
                 if (ent != null) {
-                    QuestVisuals.renderEntity(g, ent, listX + 15, ry + 29, 7.0f, now);
+                    QuestVisuals.renderEntity(g, ent, listX + 17, ry + 31, 8.5f, now);
                 } else {
                     ItemStack icon = QuestVisuals.getPrimaryItem(q);
                     if (!icon.isEmpty()) g.renderItem(icon, listX + 6, ry + 9);
@@ -194,15 +193,15 @@ public class QuestScreen extends Screen {
 
                 int px = detX + 4 + itemBoxW / 2;
                 int bob = (int)(Math.sin(now / 320.0) * 2.5);
-                int py = boxY + boxH / 2 - 4 + bob;
-                g.fill(px - 22, py + 22, px + 22, py + 24, 0x40000000 | (color & 0xFFFFFF));
+                int footY = boxY + boxH - 14;
 
                 Entity ent = QuestVisuals.getEntity(sel);
                 if (ent != null) {
-                    QuestVisuals.renderEntity(g, ent, px, py + 24, 24.0f, now);
+                    QuestVisuals.renderEntity(g, ent, px, footY + bob, 22.0f, now);
                 } else {
                     ItemStack preview = QuestVisuals.getPrimaryItem(sel);
                     if (!preview.isEmpty()) {
+                        int py = boxY + boxH / 2 - 4 + bob;
                         g.pose().pushPose();
                         g.pose().translate(px - 16, py - 16, 0);
                         g.pose().scale(2.0F, 2.0F, 1.0F);
