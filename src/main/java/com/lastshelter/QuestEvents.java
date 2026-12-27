@@ -5,7 +5,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Zombie;
@@ -25,6 +27,8 @@ import java.util.*;
 public class QuestEvents {
     private static final Map<UUID, Set<String>> KILLED_ZOMBIE_TYPES = new HashMap<>();
     private static final Set<UUID> HAS_DIED = new HashSet<>();
+    public static final Map<UUID, QuestManager.Quest> LAST_COMPLETED = new HashMap<>();
+    public static final Map<UUID, Long> LAST_COMPLETED_TIME = new HashMap<>();
 
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -40,7 +44,6 @@ public class QuestEvents {
         if (event.getEntity() instanceof LivingEntity
                 && event.getSource().getEntity() instanceof ServerPlayer player) {
             complete(player, "q3");
-            // Задание 9: получение урона/заражения от зомби
             if (event.getSource().getEntity() instanceof Zombie) {
                 complete(player, "q9");
             }
@@ -82,14 +85,11 @@ public class QuestEvents {
 
     private static ItemStack createNote() {
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-
         CompoundTag tag = new CompoundTag();
-
         CompoundTag display = new CompoundTag();
         display.putString("Title", "Предсмертная записка");
         display.putString("Author", "Неизвестный №22");
         tag.put("display", display);
-
         ListTag pages = new ListTag();
         pages.add(StringTag.valueOf("{\"text\":\"День 1. Я слышал, что в секторе №23 что-то происходит. Не поверил.\"}"));
         pages.add(StringTag.valueOf("{\"text\":\"День 3. Сосед перестал выходить из дома. Я слышал, как он ходит по комнате. Всю ночь.\"}"));
@@ -98,7 +98,6 @@ public class QuestEvents {
         pages.add(StringTag.valueOf("{\"text\":\"День 9. Я укушен. Не сильно. Но я знаю, что это значит. Я уже чувствую, как холодеют пальцы.\"}"));
         pages.add(StringTag.valueOf("{\"text\":\"День 10. Если ты читаешь это — ты ещё жив. Значит, у тебя есть шанс. Не трать его.\\n\\nПрости, что не смог. — Неизвестный №22\"}"));
         tag.put("pages", pages);
-
         book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return book;
     }
@@ -184,19 +183,30 @@ public class QuestEvents {
     private static void complete(ServerPlayer player, String questId) {
         if (QuestManager.isCompleted(player.getUUID(), questId)) return;
         QuestManager.markCompleted(player.getUUID(), questId);
-        for (QuestManager.Quest q : QuestManager.QUESTS) {
-            if (q.id().equals(questId)) {
-                player.sendSystemMessage(Component.literal(
-                    "§a[Задание выполнено] " + q.title()));
-                break;
-            }
+        QuestManager.Quest q = QuestManager.getQuest(questId);
+        if (q != null) {
+            LAST_COMPLETED.put(player.getUUID(), q);
+            LAST_COMPLETED_TIME.put(player.getUUID(), System.currentTimeMillis());
+            player.sendSystemMessage(Component.literal(
+                "§a[Задание выполнено] " + q.title()));
+
+            // Звук группы
+            String soundId = QuestManager.getGroupSound(q.group());
+            try {
+                ResourceLocation rl = ResourceLocation.parse(soundId);
+                var holder = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(rl);
+                holder.ifPresent(h -> player.level().playSound(null, player.blockPosition(),
+                    h.value(), SoundSource.PLAYERS, 1.0f, 1.0f));
+            } catch (Exception ignored) {}
         }
 
         boolean allDone = QuestManager.QUESTS.stream()
-                .allMatch(q -> QuestManager.isCompleted(player.getUUID(), q.id()));
+                .allMatch(qq -> QuestManager.isCompleted(player.getUUID(), qq.id()));
         if (allDone) {
             player.sendSystemMessage(Component.literal(
                 "§c§lМИССИЯ ВЫПОЛНЕНА. СЕКТОР №23 УНИЧТОЖЕН."));
+            player.level().playSound(null, player.blockPosition(),
+                net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.0f, 1.0f);
         }
     }
 }
