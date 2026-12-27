@@ -32,10 +32,10 @@ public class QuestManager {
 
         new Quest("q6", "Последний отсчёт: Контакт", "Пистолетов",
             "Найди любой пистолет из TaCZ.",
-            QuestType.FIND_ITEM, 1, "tacz:pistol"),
+            QuestType.FIND_ITEM, 1, "tacz:"),
         new Quest("q7", "Последний отсчёт: Контакт", "Большая штука",
             "Найди любое оружие TaCZ, кроме пистолетов.",
-            QuestType.FIND_ITEM, 1, "tacz:gun"),
+            QuestType.FIND_ITEM, 1, "tacz:"),
         new Quest("q8", "Последний отсчёт: Контакт", "Первый контакт",
             "Посмотри на любого зомби.",
             QuestType.WATCH_ZOMBIE, 1, null),
@@ -50,11 +50,11 @@ public class QuestManager {
             "Найди деревню.",
             QuestType.FIND_VILLAGE, 1, null),
         new Quest("q12", "Последний отсчёт: Исследование", "Невыжившие",
-            "Найди заброшенную деревню или город из The Lost Cities.",
+            "Найди любые руины или структуру (кроме деревни).",
             QuestType.FIND_LOST_CITY, 1, null),
         new Quest("q13", "Последний отсчёт: Исследование", "Это что такое?",
-            "Получи любой предмет Superb Warfare.",
-            QuestType.FIND_ITEM, 1, "superbwarfare:"),
+            "Получи любой предмет Sanity: Renewed (кроме венка).",
+            QuestType.FIND_ITEM, 1, "sanity_renewed:"),
         new Quest("q14", "Последний отсчёт: Исследование", "БАБАХ!",
             "Пусть в мире произойдёт любой взрыв.",
             QuestType.ANY_EXPLOSION, 1, null),
@@ -80,20 +80,20 @@ public class QuestManager {
 
         new Quest("q21", "Последний отсчёт: Уничтожение", "Начало или конец?",
             "Получи урановую руду из Kiloton.",
-            QuestType.HAVE_ITEM, 1, "kiloton:uranium_ore"),
+            QuestType.HAVE_ITEM, 1, "kiloton:"),
         new Quest("q22", "Последний отсчёт: Уничтожение", "Из грязи в князи",
             "Получи обогащённый уран.",
-            QuestType.HAVE_ITEM, 1, "kiloton:enriched_uranium"),
+            QuestType.HAVE_ITEM, 1, "kiloton:"),
         new Quest("q23", "Последний отсчёт: Уничтожение", "Так всё таки, начало или конец?",
             "Получи плутоний.",
-            QuestType.HAVE_ITEM, 1, "kiloton:plutonium"),
+            QuestType.HAVE_ITEM, 1, "kiloton:"),
         new Quest("q24", "Последний отсчёт: Уничтожение",
             "код исполнения 11010000 10111111 11010000 10111000 11010000 10110100 11010000 10111110 11010001 10000000",
             "Получи ядерную или термоядерную бомбу.",
-            QuestType.HAVE_ITEM, 1, "kiloton:nuclear_bomb"),
+            QuestType.HAVE_ITEM, 1, "kiloton:"),
         new Quest("q25", "Последний отсчёт: Уничтожение", "Надеюсь спасёт",
             "Получи Гермодверь.",
-            QuestType.HAVE_ITEM, 1, "kiloton:hermetic_door"),
+            QuestType.HAVE_ITEM, 1, "kiloton:"),
 
         new Quest("q26", "ИЗВЕСТЕН №23", "ИЗВЕСТЕН №23",
             "Запусти таймер на ядерной или термоядерной бомбе.",
@@ -109,7 +109,6 @@ public class QuestManager {
         "ИЗВЕСТЕН №23"
     );
 
-    // Цвета групп (в стиле терминала: зелёный, оранжевый, голубой, красный, жёлтый, белый)
     public static final Map<String, Integer> GROUP_COLORS = Map.of(
         "Последний отсчёт: Начало", 0x3FBF6F,
         "Последний отсчёт: Контакт", 0xE08A2E,
@@ -119,12 +118,11 @@ public class QuestManager {
         "ИЗВЕСТЕН №23", 0xFFFFFF
     );
 
-    // Звуки групп (ванильные звуковые события)
     public static final Map<String, String> GROUP_SOUNDS = Map.of(
         "Последний отсчёт: Начало", "minecraft:entity.villager.ambient",
         "Последний отсчёт: Контакт", "minecraft:entity.zombie.ambient",
         "Последний отсчёт: Исследование", "minecraft:entity.villager.yes",
-        "Последний отсчёт: Оборона", "minecraft:entity.zombie.attack_wooden_door",
+        "Последний отсчёт: Оборона", "minecraft:entity.zombie.hurt",
         "Последний отсчёт: Уничтожение", "minecraft:item.goat_horn.sound.0",
         "ИЗВЕСТЕН №23", "minecraft:entity.zombie.death"
     );
@@ -141,12 +139,21 @@ public class QuestManager {
     public static final Map<UUID, Integer> KILLS = new HashMap<>();
     public static final Map<UUID, Double> WALKED = new HashMap<>();
     public static final Set<UUID> NOTE_DROPPED = new HashSet<>();
+    public static final Map<UUID, Set<String>> ZOMBIE_TYPES_KILLED = new HashMap<>();
 
     public static int getKills(UUID player) { return KILLS.getOrDefault(player, 0); }
     public static void addKill(UUID player) { KILLS.merge(player, 1, Integer::sum); }
 
     public static double getWalked(UUID player) { return WALKED.getOrDefault(player, 0.0); }
     public static void addWalked(UUID player, double dist) { WALKED.merge(player, dist, Double::sum); }
+
+    public static void addZombieType(UUID player, String type) {
+        ZOMBIE_TYPES_KILLED.computeIfAbsent(player, k -> new HashSet<>()).add(type);
+    }
+
+    public static int getZombieTypesCount(UUID player) {
+        return ZOMBIE_TYPES_KILLED.getOrDefault(player, Set.of()).size();
+    }
 
     public static boolean isCompleted(UUID player, String questId) {
         return COMPLETED.getOrDefault(player, Set.of()).contains(questId);
@@ -167,5 +174,38 @@ public class QuestManager {
     public static Quest getQuest(String id) {
         for (Quest q : QUESTS) if (q.id().equals(id)) return q;
         return null;
+    }
+
+    public static int getProgress(UUID player, Quest q) {
+        if (isCompleted(player, q.id())) return Math.max(1, q.target());
+        return switch (q.type()) {
+            case KILL_ZOMBIE -> Math.min(getKills(player), q.target());
+            case WALK_DISTANCE -> Math.min((int) getWalked(player), q.target());
+            case KILL_ALL_TYPES -> Math.min(getZombieTypesCount(player), q.target());
+            case NOTE_DROP -> hasNoteDropped(player) ? 1 : 0;
+            default -> 0;
+        };
+    }
+
+    public static boolean matchesItem(Quest q, String id) {
+        if (q.itemId() == null) return false;
+        return switch (q.id()) {
+            case "q2" -> id.contains("garland");
+            case "q6" -> id.startsWith("tacz:") && isPistol(id);
+            case "q7" -> id.startsWith("tacz:") && !isPistol(id);
+            case "q13" -> id.startsWith("sanity_renewed:") && !id.contains("garland");
+            case "q21" -> id.contains("uranium") && id.contains("ore");
+            case "q22" -> id.contains("enriched") && id.contains("uranium");
+            case "q23" -> id.contains("plutonium");
+            case "q24" -> id.contains("nuclear") || id.contains("thermonuclear");
+            case "q25" -> id.contains("hermetic");
+            default -> id.startsWith(q.itemId());
+        };
+    }
+
+    private static boolean isPistol(String id) {
+        return id.contains("pistol") || id.contains("glock") || id.contains("deagle")
+            || id.contains("m1911") || id.contains("m9") || id.contains("beretta")
+            || id.contains("colt") || id.contains("revolver") || id.contains("magnum");
     }
 }
