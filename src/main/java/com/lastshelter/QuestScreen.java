@@ -10,11 +10,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 public class QuestScreen extends Screen {
     private int activeTab = 0;
     private String selectedQuestId = null;
+    private double detailScroll = 0;
+    private double lastMaxScroll = 0;
 
     public QuestScreen() {
         super(Component.literal("LAST SHELTER"));
@@ -48,11 +51,52 @@ public class QuestScreen extends Screen {
         }
     }
 
+    private String itemName(QuestManager.Quest q) {
+        ItemStack s = QuestVisuals.getPrimaryItem(q);
+        return s.isEmpty() ? "неизвестный предмет" : s.getHoverName().getString();
+    }
+
+    private String buildDetails(UUID uuid, QuestManager.Quest q) {
+        int prog = QuestManager.getProgress(uuid, q);
+        StringBuilder sb = new StringBuilder();
+        sb.append(q.hint()).append("\n\n");
+        sb.append("§eЦЕЛЬ: §f");
+        switch (q.type()) {
+            case AUTO -> sb.append("Принять приказ штаба SURICAT и приступить к операции в секторе №23.");
+            case HIT_MOB -> sb.append("Нанести удар любому мобу.");
+            case KILL_ANY -> sb.append("Убить любого моба.");
+            case KILL_ZOMBIE -> sb.append("Убить ").append(q.target()).append(" зомби. Прогресс: ")
+                .append(prog).append("/").append(q.target()).append(".");
+            case KILL_ALL_TYPES -> sb.append("Убить ").append(q.target()).append(" разных видов зомби. Убито видов: ")
+                .append(prog).append("/").append(q.target()).append(".");
+            case HAVE_ITEM -> sb.append("Добыть и держать в инвентаре: ").append(itemName(q)).append(".");
+            case FIND_ITEM -> sb.append("Найти: ").append(itemName(q)).append(".");
+            case WATCH_ZOMBIE -> sb.append("Взглянуть на любого зомби.");
+            case GET_INFECTED -> sb.append("Получить урон или заражение от зомби.");
+            case DIE_AND_RESPAWN -> sb.append("Погибнуть и возродиться.");
+            case FIND_VILLAGE -> sb.append("Обнаружить деревню.");
+            case FIND_LOST_CITY -> sb.append("Обнаружить заброшенную деревню или город из The Lost Cities.");
+            case ANY_EXPLOSION -> sb.append("Стать свидетелем любого взрыва в мире.");
+            case WALK_DISTANCE -> sb.append("Преодолеть ").append(q.target()).append(" блоков любым способом. Пройдено: ")
+                .append(prog).append("/").append(q.target()).append(".");
+            case NOTE_DROP -> sb.append("Убить зомби и получить предсмертную записку (шанс 1 к 100).");
+            case ARM_BOMB -> sb.append("Активировать таймер на ядерной или термоядерной бомбе.");
+        }
+        sb.append("\n\n§7Группа: §f").append(q.group().isEmpty() ? "Финал" : q.group());
+        sb.append("\n§7ID задания: §f").append(q.id());
+        if (QuestManager.isCompleted(uuid, q.id())) {
+            sb.append("\n§aСтатус: ВЫПОЛНЕНО");
+        } else {
+            sb.append("\n§eСтатус: АКТИВНО");
+        }
+        return sb.toString();
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         long now = System.currentTimeMillis();
-        int w = Math.min(590, this.width - 20);
-        int h = Math.min(330, this.height - 20);
+        int w = Math.min(620, this.width - 20);
+        int h = Math.min(340, this.height - 20);
         int x0 = (this.width - w) / 2;
         int y0 = (this.height - h) / 2;
 
@@ -61,7 +105,6 @@ public class QuestScreen extends Screen {
         g.fill(x0, y0, x0 + w, y0 + 22, 0xFF181F26);
         g.fill(x0, y0, x0 + w, y0 + 2, 0xFFE0A030);
 
-        // Полосы сдвинуты к правому краю, крестик убран
         QuestVisuals.drawHazardStripes(g, x0 + w - 76, y0 + 4, 68, 14, 0xFFE0A030, 0xFF101418, (int)(now / 120));
 
         g.drawString(this.font, "§6SURICAT // LAST SHELTER TERMINAL", x0 + 8, y0 + 6, 0xFFFFFF);
@@ -96,17 +139,19 @@ public class QuestScreen extends Screen {
         var player = this.minecraft != null ? this.minecraft.player : null;
         if (player != null) {
             UUID uuid = player.getUUID();
+            String oldSel = selectedQuestId;
             ensureSelection(uuid);
+            if (!Objects.equals(oldSel, selectedQuestId)) detailScroll = 0;
 
             int listX = x0 + 6;
             int listY = y0 + 52;
-            int listW = 225;
+            int listW = 230;
             int listH = h - 74;
 
             g.fill(listX - 2, listY - 2, listX + listW + 2, listY + listH + 2, 0xFF0C1014);
 
             g.enableScissor(listX, listY, listX + listW, listY + listH);
-            int rowH = 42;
+            int rowH = 46;
             int gap = 4;
             int idx = 0;
             for (var q : QuestManager.QUESTS) {
@@ -122,33 +167,32 @@ public class QuestScreen extends Screen {
                 g.fill(listX, ry, listX + listW, ry + rowH, rowBg);
                 g.fill(listX, ry, listX + 3, ry + rowH, done ? 0xFF4FCF6F : color);
 
-                // Иконка или 3D-моб слева (увеличенные)
                 Entity ent = QuestVisuals.getEntity(q);
                 if (ent != null) {
-                    QuestVisuals.renderEntity(g, ent, listX + 20, ry + 39, 12.0f, now);
+                    // Увеличенный моб в списке
+                    QuestVisuals.renderEntity(g, ent, listX + 21, ry + 43, 16.0f, now);
                 } else {
                     ItemStack icon = QuestVisuals.getPrimaryItem(q);
                     if (!icon.isEmpty()) {
                         g.pose().pushPose();
-                        g.pose().translate(listX + 6, ry + 9, 0);
-                        g.pose().scale(1.5F, 1.5F, 1.0F);
+                        g.pose().translate(listX + 6, ry + 10, 0);
+                        g.pose().scale(1.75F, 1.75F, 1.0F);
                         g.renderItem(icon, 0, 0);
                         g.pose().popPose();
                     }
                 }
 
-                // Текст сдвинут вправо, чтобы не пересекаться с иконкой
                 String title = (done ? "§a✔ " : "§e▸ ") + q.title();
-                g.drawString(this.font, this.font.plainSubstrByWidth(title, listW - 44), listX + 35, ry + 6,
+                g.drawString(this.font, this.font.plainSubstrByWidth(title, listW - 46), listX + 37, ry + 6,
                     selected ? 0xFFFFFF : 0xDDDDDD);
-                g.drawString(this.font, "§7" + this.font.plainSubstrByWidth(q.shortHint(), listW - 44), listX + 35, ry + 18, 0xAAAAAA);
+                g.drawString(this.font, "§7" + this.font.plainSubstrByWidth(q.shortHint(), listW - 46), listX + 37, ry + 18, 0xAAAAAA);
 
                 int prog = QuestManager.getProgress(uuid, q);
                 int target = q.target();
                 if (target > 0) {
-                    int barX = listX + 35;
-                    int barY = ry + 33;
-                    int barW = listW - 43;
+                    int barX = listX + 37;
+                    int barY = ry + 37;
+                    int barW = listW - 45;
                     g.fill(barX, barY, barX + barW, barY + 3, 0xFF0C1014);
                     int fillW = (int)(barW * Math.min(1f, (float)prog / target));
                     g.fill(barX, barY, barX + fillW, barY + 3, done ? 0xFF4FCF6F : color);
@@ -179,14 +223,14 @@ public class QuestScreen extends Screen {
 
                 int lineY = detY + 26;
                 List<FormattedCharSequence> lines = this.font.split(Component.literal(sel.hint()), detW - 12);
-                for (int i = 0; i < Math.min(lines.size(), 3); i++) {
+                for (int i = 0; i < Math.min(lines.size(), 2); i++) {
                     g.drawString(this.font, lines.get(i), detX + 6, lineY, 0xCCCCCC);
                     lineY += 10;
                 }
 
-                int boxY = detY + 60;
-                int boxH = detH - 94;
-                int itemBoxW = 120;
+                int boxY = detY + 54;
+                int boxH = detH - 88;
+                int itemBoxW = 130;
                 int recBoxX = detX + itemBoxW + 6;
                 int recBoxW = detW - itemBoxW - 12;
 
@@ -199,29 +243,34 @@ public class QuestScreen extends Screen {
 
                 Entity ent = QuestVisuals.getEntity(sel);
                 if (ent != null) {
-                    QuestVisuals.renderEntity(g, ent, px, boxY + boxH - 16 + bob, 26.0f, now);
+                    // Крупный 3D-моб в детальной панели
+                    QuestVisuals.renderEntity(g, ent, px, boxY + boxH - 10 + bob, 38.0f, now);
                 } else {
                     ItemStack preview = QuestVisuals.getPrimaryItem(sel);
                     if (!preview.isEmpty()) {
-                        int py = boxY + boxH / 2 - 12 + bob;
+                        int py = boxY + boxH / 2 - 16 + bob;
                         g.pose().pushPose();
-                        g.pose().translate(px - 20, py, 0);
-                        g.pose().scale(2.5F, 2.5F, 1.0F);
+                        g.pose().translate(px - 24, py, 0);
+                        g.pose().scale(3.0F, 3.0F, 1.0F);
                         g.renderItem(preview, 0, 0);
                         g.pose().popPose();
                     }
                 }
 
+                // Правая панель: рецепт (если есть) + прокручиваемое подробное описание
                 g.fill(recBoxX, boxY, recBoxX + recBoxW, boxY + boxH, 0xFF10151A);
                 g.fill(recBoxX, boxY, recBoxX + recBoxW, boxY + 1, 0x60FFFFFF);
 
                 QuestVisuals.RecipeData recipe = QuestVisuals.getRecipe(sel);
+                int descY = boxY + 14;
+                int descH = boxH - 18;
+
                 if (recipe != null) {
-                    g.drawString(this.font, "§8СХЕМА СБОРКИ / КРАФТ", recBoxX + 4, boxY + 4, 0x777777);
-                    int cell = 18;
+                    g.drawString(this.font, "§8СХЕМА КРАФТА", recBoxX + 4, boxY + 4, 0x777777);
+                    int cell = 16;
                     int gridSize = cell * 3;
-                    int gx = recBoxX + 8;
-                    int gy = boxY + 18;
+                    int gx = recBoxX + 6;
+                    int gy = boxY + 15;
 
                     for (int r = 0; r < 3; r++) {
                         for (int c = 0; c < 3; c++) {
@@ -235,37 +284,62 @@ public class QuestScreen extends Screen {
                             }
                         }
                     }
-                    int arrowX = gx + gridSize + 6;
+                    int arrowX = gx + gridSize + 5;
                     int arrowY = gy + gridSize / 2 - 4;
                     g.drawString(this.font, "§7>>", arrowX, arrowY, 0xAAAAAA);
 
-                    int outX = arrowX + 18;
-                    int outY = gy + gridSize / 2 - 9;
-                    g.fill(outX, outY, outX + 20, outY + 20, 0xFF1A2229);
-                    g.fill(outX, outY, outX + 20, outY + 1, color | 0xFF000000);
+                    int outX = arrowX + 17;
+                    int outY = gy + gridSize / 2 - 8;
+                    g.fill(outX, outY, outX + 18, outY + 18, 0xFF1A2229);
+                    g.fill(outX, outY, outX + 18, outY + 1, color | 0xFF000000);
                     if (!recipe.output().isEmpty()) {
-                        g.renderItem(recipe.output(), outX + 2, outY + 2);
+                        g.renderItem(recipe.output(), outX + 1, outY + 1);
                     }
                     String outName = recipe.output().isEmpty() ? "?" : recipe.output().getHoverName().getString();
                     g.drawString(this.font, "§f" + this.font.plainSubstrByWidth(outName, recBoxW - 8),
-                        recBoxX + 4, boxY + boxH - 12, 0xCCCCCC);
-                } else {
-                    g.drawString(this.font, "§8СКАНЕР ЦЕЛИ / ТЕЛЕМЕТРИЯ", recBoxX + 4, boxY + 4, 0x777777);
-                    int cx = recBoxX + recBoxW / 2;
-                    int cy = boxY + boxH / 2 + 4;
-                    if (sel.type() == QuestManager.QuestType.KILL_ZOMBIE
-                            || sel.type() == QuestManager.QuestType.KILL_ANY
-                            || sel.type() == QuestManager.QuestType.KILL_ALL_TYPES) {
-                        QuestVisuals.drawRadar(g, cx, cy, 24, color | 0xFF000000, now);
-                    } else {
-                        QuestVisuals.drawWaveform(g, recBoxX + 6, cy - 12, recBoxW - 12, 24, color | 0xFF000000, now);
-                    }
+                        recBoxX + 4, boxY + 66, 0xCCCCCC);
+
+                    descY = boxY + 78;
+                    descH = boxH - 82;
+                }
+
+                g.drawString(this.font, "§8ОПИСАНИЕ ЗАДАНИЯ / ЦЕЛЬ", recBoxX + 4, descY - 10, 0x777777);
+
+                String details = buildDetails(uuid, sel);
+                List<FormattedCharSequence> dLines = this.font.split(Component.literal(details), recBoxW - 16);
+                int contentH = dLines.size() * 10;
+                double maxScroll = Math.max(0, contentH - descH);
+                lastMaxScroll = maxScroll;
+                if (detailScroll > maxScroll) detailScroll = maxScroll;
+                if (detailScroll < 0) detailScroll = 0;
+
+                int descAreaX = recBoxX + 2;
+                int descAreaW = recBoxW - 4;
+
+                g.enableScissor(descAreaX, descY, descAreaX + descAreaW, descY + descH);
+                int startLineY = descY - (int)detailScroll;
+                for (int i = 0; i < dLines.size(); i++) {
+                    int ly = startLineY + i * 10;
+                    if (ly + 10 < descY || ly > descY + descH) continue;
+                    g.drawString(this.font, dLines.get(i), recBoxX + 5, ly, 0xCCCCCC, false);
+                }
+                g.disableScissor();
+
+                if (maxScroll > 0) {
+                    int trackX = recBoxX + recBoxW - 5;
+                    int trackY = descY;
+                    int trackH = descH;
+                    g.fill(trackX, trackY, trackX + 3, trackY + trackH, 0xFF0A0D10);
+                    int thumbH = Math.max(10, (int)(trackH * ((float)descH / contentH)));
+                    int thumbY = trackY + (int)((trackH - thumbH) * (detailScroll / maxScroll));
+                    g.fill(trackX, thumbY, trackX + 3, thumbY + thumbH, color | 0xFF000000);
+                    g.drawString(this.font, "§8[колесо мыши — прокрутка]", recBoxX + 4, boxY + boxH - 10, 0x666666);
                 }
 
                 int prog = QuestManager.getProgress(uuid, sel);
                 int target = sel.target();
                 int barX = detX + 4;
-                int barY = detY + detH - 24;
+                int barY = detY + detH - 22;
                 int barW = detW - 8;
                 g.drawString(this.font, "§7СТАТУС ВЫПОЛНЕНИЯ:", barX, barY - 11, 0xAAAAAA);
                 g.fill(barX, barY, barX + barW, barY + 6, 0xFF0A0D10);
@@ -297,9 +371,29 @@ public class QuestScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int w = Math.min(620, this.width - 20);
+        int h = Math.min(340, this.height - 20);
+        int x0 = (this.width - w) / 2;
+        int y0 = (this.height - h) / 2;
+        int listX = x0 + 6;
+        int listY = y0 + 52;
+        int listW = 230;
+        int listH = h - 74;
+        int detX = listX + listW + 8;
+        int detW = x0 + w - detX - 6;
+
+        if (mouseX >= detX && mouseX <= detX + detW && mouseY >= listY && mouseY <= listY + listH) {
+            detailScroll = Math.max(0, Math.min(lastMaxScroll, detailScroll - scrollY * 16.0));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int w = Math.min(590, this.width - 20);
-        int h = Math.min(330, this.height - 20);
+        int w = Math.min(620, this.width - 20);
+        int h = Math.min(340, this.height - 20);
         int x0 = (this.width - w) / 2;
         int y0 = (this.height - h) / 2;
 
@@ -313,6 +407,7 @@ public class QuestScreen extends Screen {
                 if (activeTab != i) {
                     activeTab = i;
                     selectedQuestId = null;
+                    detailScroll = 0;
                     playClick(1.2f);
                 }
                 return true;
@@ -321,14 +416,15 @@ public class QuestScreen extends Screen {
 
         int listX = x0 + 6;
         int listY = y0 + 52;
-        int listW = 225;
-        int rowH = 42;
+        int listW = 230;
+        int rowH = 46;
         int gap = 4;
         int idx = 0;
         for (var q : QuestManager.QUESTS) {
             if (!inTab(q, activeTab)) continue;
             int ry = listY + idx * (rowH + gap);
             if (mouseX >= listX && mouseX <= listX + listW && mouseY >= ry && mouseY <= ry + rowH) {
+                if (!q.id().equals(selectedQuestId)) detailScroll = 0;
                 selectedQuestId = q.id();
                 playClick(1.0f);
                 return true;
@@ -344,6 +440,7 @@ public class QuestScreen extends Screen {
         if (keyCode == 258) {
             activeTab = (activeTab + 1) % tabCount;
             selectedQuestId = null;
+            detailScroll = 0;
             playClick(1.2f);
             return true;
         }
@@ -352,6 +449,7 @@ public class QuestScreen extends Screen {
             if (idx < tabCount) {
                 activeTab = idx;
                 selectedQuestId = null;
+                detailScroll = 0;
                 playClick(1.2f);
                 return true;
             }
