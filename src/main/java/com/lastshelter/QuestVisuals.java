@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -27,19 +28,29 @@ public class QuestVisuals {
     private static final Map<String, Entity> ENTITY_CACHE = new HashMap<>();
 
     public static ItemStack resolveItem(String namespace, String... keywords) {
-        ItemStack fallback = ItemStack.EMPTY;
-        for (Item item : BuiltInRegistries.ITEM) {
-            ResourceLocation rl = BuiltInRegistries.ITEM.getKey(item);
-            if (!rl.getNamespace().equals(namespace)) continue;
-            String path = rl.getPath();
-            if (path.contains("spawn_egg") || path.contains("entity") || path.contains("shell")) continue;
-            if (keywords.length == 0) return new ItemStack(item);
-            for (String kw : keywords) {
+        for (String kw : keywords) {
+            for (Item item : BuiltInRegistries.ITEM) {
+                ResourceLocation rl = BuiltInRegistries.ITEM.getKey(item);
+                if (!rl.getNamespace().equals(namespace)) continue;
+                String path = rl.getPath();
+                if (path.contains("spawn_egg") || path.contains("entity") || path.contains("shell")) continue;
                 if (path.contains(kw)) return new ItemStack(item);
             }
-            if (fallback.isEmpty()) fallback = new ItemStack(item);
         }
-        return fallback;
+        if (keywords.length == 0) {
+            for (Item item : BuiltInRegistries.ITEM) {
+                ResourceLocation rl = BuiltInRegistries.ITEM.getKey(item);
+                if (rl.getNamespace().equals(namespace)) return new ItemStack(item);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static ItemStack named(ItemStack stack, String name) {
+        if (!stack.isEmpty()) {
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        }
+        return stack;
     }
 
     public static ItemStack itemOrFallback(String id, Item fallbackItem) {
@@ -49,19 +60,307 @@ public class QuestVisuals {
     }
 
     public static ItemStack createTaczGun() {
+        return getTaczGun("tacz:ak47", Items.CROSSBOW);
+    }
+
+    public static ItemStack getTaczGun(String gunId, Item fallback) {
         Item gunItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("tacz:modern_kinetic_gun"));
-        if (gunItem == Items.AIR) return new ItemStack(Items.CROSSBOW);
+        if (gunItem == Items.AIR) return new ItemStack(fallback);
         ItemStack stack = new ItemStack(gunItem);
         try {
             CompoundTag tag = new CompoundTag();
-            tag.putString("GunId", "tacz:ak47");
+            tag.putString("GunId", gunId);
             tag.putString("AmmoCount", "30");
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         } catch (Throwable ignored) {}
-        if (stack.getComponentsPatch().isEmpty()) return new ItemStack(Items.CROSSBOW);
+        if (stack.getComponentsPatch().isEmpty()) return new ItemStack(fallback);
         return stack;
     }
 
+    public static ItemStack getTaczAmmo(String caliber, Item fallback) {
+        ItemStack s = resolveItem("tacz", caliber, "ammo", "bullet", "round");
+        if (s.isEmpty()) s = resolveItem("tacz", "ammo", "bullet", "round");
+        return s.isEmpty() ? new ItemStack(fallback) : s;
+    }
+
+    public static ItemStack getTable(String keyword, Item fallback) {
+        ItemStack s = resolveItem("tacz", keyword, "table");
+        return s.isEmpty() ? new ItemStack(fallback) : s;
+    }
+
+    public static ItemStack getMaterial(String key) {
+        return switch (key) {
+            case "logs" -> new ItemStack(Items.OAK_LOG);
+            case "iron" -> new ItemStack(Items.IRON_INGOT);
+            case "iron_block" -> new ItemStack(Items.IRON_BLOCK);
+            case "copper" -> new ItemStack(Items.COPPER_INGOT);
+            case "glass" -> new ItemStack(Items.GLASS);
+            case "chest" -> new ItemStack(Items.CHEST);
+            case "redstone_torch" -> new ItemStack(Items.REDSTONE_TORCH);
+            case "gunpowder" -> new ItemStack(Items.GUNPOWDER);
+            case "gold" -> new ItemStack(Items.GOLD_INGOT);
+            case "diamond" -> new ItemStack(Items.DIAMOND);
+            case "lapis" -> new ItemStack(Items.LAPIS_LAZULI);
+            case "quartz" -> new ItemStack(Items.QUARTZ);
+            case "blaze_rod" -> new ItemStack(Items.BLAZE_ROD);
+            case "netherite" -> new ItemStack(Items.NETHERITE_INGOT);
+            case "ammo_box" -> {
+                ItemStack s = resolveItem("tacz", "ammo_box", "ammobox", "box");
+                yield s.isEmpty() ? new ItemStack(Items.CHEST) : s;
+            }
+            default -> ItemStack.EMPTY;
+        };
+    }
+
+    // ===== SUPERB WARFARE =====
+    public static ItemStack superbGalena() {
+        ItemStack s = resolveItem("superbwarfare", "galena_ore", "galena", "raw_galena", "lead_ore");
+        return s.isEmpty() ? named(new ItemStack(Items.RAW_IRON), "§fГалена / Свинцовая руда") : s;
+    }
+
+    public static ItemStack superbScheelite() {
+        ItemStack s = resolveItem("superbwarfare", "scheelite_ore", "scheelite", "raw_scheelite", "tungsten_ore");
+        return s.isEmpty() ? named(new ItemStack(Items.RAW_GOLD), "§fШеелит / Вольфрамовая руда") : s;
+    }
+
+    public static ItemStack superbSilver() {
+        ItemStack s = resolveItem("superbwarfare", "silver_ore", "raw_silver", "deepslate_silver");
+        return s.isEmpty() ? named(new ItemStack(Items.RAW_COPPER), "§fСеребряная руда") : s;
+    }
+
+    public static ItemStack superbHammer() {
+        ItemStack s = resolveItem("superbwarfare", "hammer");
+        return s.isEmpty() ? named(new ItemStack(Items.IRON_AXE), "§fМолот (Hammer)") : s;
+    }
+
+    public static ItemStack superbCopperPlate() {
+        ItemStack s = resolveItem("superbwarfare", "copper_plate", "plate");
+        return s.isEmpty() ? named(new ItemStack(Items.COPPER_INGOT), "§fМедная пластина") : s;
+    }
+
+    public static ItemStack superbIronPowder() {
+        ItemStack s = resolveItem("superbwarfare", "iron_powder", "powder");
+        return s.isEmpty() ? named(new ItemStack(Items.GUNPOWDER), "§fЖелезный порошок") : s;
+    }
+
+    public static ItemStack superbCoalPowder() {
+        ItemStack s = resolveItem("superbwarfare", "coal_powder");
+        return s.isEmpty() ? named(new ItemStack(Items.COAL), "§fУгольный порошок") : s;
+    }
+
+    public static ItemStack superbSteel() {
+        ItemStack s = resolveItem("superbwarfare", "steel_ingot", "steel");
+        return s.isEmpty() ? named(new ItemStack(Items.IRON_INGOT), "§fСтальной слиток") : s;
+    }
+
+    public static ItemStack superbBlueprint(int tier) {
+        String[] names = {"common", "rare", "epic", "legendary"};
+        String[] colors = {"§f", "§9", "§5", "§6"};
+        String[] labels = {"Обычный", "Редкий", "Эпический", "Легендарный"};
+        ItemStack s = resolveItem("superbwarfare", "blueprint_" + names[tier], "blueprint", names[tier]);
+        if (s.isEmpty()) s = new ItemStack(Items.PAPER);
+        return named(s, colors[tier] + "Чертёж: " + labels[tier]);
+    }
+
+    public static ItemStack superbMaterialPack(int tier) {
+        String[] names = {"common", "rare", "epic", "legendary"};
+        String[] colors = {"§f", "§9", "§5", "§6"};
+        String[] labels = {"Обычный", "Редкий", "Эпический", "Легендарный"};
+        ItemStack s = resolveItem("superbwarfare", "material_pack_" + names[tier], "material_pack", "pack", names[tier]);
+        if (s.isEmpty()) {
+            Item fallback = switch (tier) {
+                case 0 -> Items.IRON_INGOT;
+                case 1 -> Items.IRON_BLOCK;
+                case 2 -> Items.NETHERITE_SCRAP;
+                default -> Items.NETHERITE_INGOT;
+            };
+            s = new ItemStack(fallback);
+        }
+        return named(s, colors[tier] + "Материал-пак: " + labels[tier]);
+    }
+
+    public static ItemStack superbTungstenPowder() {
+        ItemStack s = resolveItem("superbwarfare", "tungsten_powder", "scheelite_powder");
+        return s.isEmpty() ? named(new ItemStack(Items.GUNPOWDER), "§fВольфрамовый порошок") : s;
+    }
+
+    public static ItemStack superbCarbide() {
+        ItemStack s = resolveItem("superbwarfare", "carbide_ingot", "cemented_carbide", "carbide");
+        return s.isEmpty() ? named(new ItemStack(Items.NETHERITE_SCRAP), "§fКарбидный слиток") : s;
+    }
+
+    public static ItemStack superbHomemadeShotgun() {
+        ItemStack s = resolveItem("superbwarfare", "homemade_shotgun", "shotgun");
+        return s.isEmpty() ? named(new ItemStack(Items.CROSSBOW), "§fДробовик (Homemade)") : s;
+    }
+
+    public static ItemStack superbIronBarrel() {
+        ItemStack s = resolveItem("superbwarfare", "iron_barrel", "barrel");
+        return s.isEmpty() ? named(new ItemStack(Items.IRON_INGOT), "§fЖелезный ствол") : s;
+    }
+
+    public static ItemStack superbAmmo(String type) {
+        ItemStack s = resolveItem("superbwarfare", "ammo_" + type, type + "_ammo", type + "_bullet");
+        if (s.isEmpty()) s = resolveItem("superbwarfare", "ammo", "bullet");
+        if (s.isEmpty()) {
+            Item fallback = switch (type) {
+                case "rifle" -> Items.ARROW;
+                case "shotgun" -> Items.FIREWORK_STAR;
+                case "sniper" -> Items.SPECTRAL_ARROW;
+                case "heavy" -> Items.FIRE_CHARGE;
+                default -> Items.GUNPOWDER;
+            };
+            s = new ItemStack(fallback);
+        }
+        return s;
+    }
+
+    public static ItemStack superbPrimer() {
+        ItemStack s = resolveItem("superbwarfare", "primer", "capsule");
+        return s.isEmpty() ? named(new ItemStack(Items.FLINT), "§fКапсюль") : s;
+    }
+
+    public static ItemStack superbWeapon(String... keywords) {
+        ItemStack s = resolveItem("superbwarfare", keywords);
+        return s.isEmpty() ? named(new ItemStack(Items.IRON_SWORD), "§fОружие Superb Warfare") : s;
+    }
+
+    public static ItemStack superbReforgeTable() {
+        ItemStack s = resolveItem("superbwarfare", "gun_reforge", "reforge");
+        return s.isEmpty() ? named(new ItemStack(Items.SMITHING_TABLE), "§fВерстак перековки") : s;
+    }
+
+    public static ItemStack superbVehicleTable() {
+        ItemStack s = resolveItem("superbwarfare", "vehicle_assembling", "vehicle");
+        return s.isEmpty() ? named(new ItemStack(Items.CRAFTING_TABLE), "§fВерстак сборки техники") : s;
+    }
+
+    public static ItemStack superbChargingStation() {
+        ItemStack s = resolveItem("superbwarfare", "charging_station", "charging");
+        return s.isEmpty() ? named(new ItemStack(Items.LODESTONE), "§fЗарядная станция") : s;
+    }
+
+    public static ItemStack superbCrowbar() {
+        ItemStack s = resolveItem("superbwarfare", "crowbar");
+        return s.isEmpty() ? named(new ItemStack(Items.IRON_PICKAXE), "§fЛом (Crowbar)") : s;
+    }
+
+    // ===== KILOTON =====
+    public static ItemStack kilotonItem(String fallbackName, Item fallbackItem, String... keywords) {
+        ItemStack s = resolveItem("kiloton", keywords);
+        if (s.isEmpty()) s = new ItemStack(fallbackItem);
+        return named(s, fallbackName);
+    }
+
+    public static ItemStack kilotonUraniumOre() {
+        return kilotonItem("§aУрановая руда", Items.DEEPSLATE_EMERALD_ORE, "uranium_ore", "uranium");
+    }
+
+    public static ItemStack kilotonMill() {
+        return kilotonItem("§aУрановая мельница", Items.IRON_BLOCK, "uranium_mill", "mill", "crusher");
+    }
+
+    public static ItemStack kilotonCentrifuge() {
+        return kilotonItem("§aКаскад газовых центрифуг", Items.HOPPER, "centrifuge", "gas_centrifuge");
+    }
+
+    public static ItemStack kilotonBreeder() {
+        return kilotonItem("§aРеактор-размножитель", Items.BLAST_FURNACE, "breeder", "breeder_reactor", "reactor");
+    }
+
+    public static ItemStack kilotonFoundry() {
+        return kilotonItem("§aЛитейная сердечников", Items.CAULDRON, "core_foundry", "foundry", "casting");
+    }
+
+    public static ItemStack kilotonSolar() {
+        return kilotonItem("§aСолнечная панель", Items.DAYLIGHT_DETECTOR, "solar_panel", "solar");
+    }
+
+    public static ItemStack kilotonCable() {
+        return kilotonItem("§aКабель (до 1 000 000 FE/t)", Items.REDSTONE_BLOCK, "cable", "wire", "energy_cable");
+    }
+
+    public static ItemStack kilotonEnriched() {
+        return kilotonItem("§aОбогащённый уран", Items.GLOWSTONE_DUST, "enriched_uranium", "enriched");
+    }
+
+    public static ItemStack kilotonPlutonium() {
+        return kilotonItem("§aПлутоний", Items.NETHER_STAR, "plutonium");
+    }
+
+    public static ItemStack kilotonCore() {
+        return kilotonItem("§aЯдро бомбы (Core)", Items.HEAVY_CORE, "core", "pit", "uranium_core", "plutonium_core");
+    }
+
+    public static ItemStack kilotonNuclearBomb() {
+        return kilotonItem("§aЯдерная бомба", Items.TNT, "nuclear_bomb", "fission_bomb", "bomb");
+    }
+
+    public static ItemStack kilotonThermoBomb() {
+        return kilotonItem("§aТермоядерная бомба", Items.END_CRYSTAL, "thermonuclear_bomb", "hydrogen_bomb", "thermo");
+    }
+
+    public static ItemStack kilotonTacticalMissile() {
+        return kilotonItem("§aТактическая ракета (20 км)", Items.FIREWORK_ROCKET, "tactical_missile", "missile");
+    }
+
+    public static ItemStack kilotonIcbm() {
+        return kilotonItem("§aМБР / Тяжёлая МБР (15 Мт)", Items.SPECTRAL_ARROW, "heavy_icbm", "icbm");
+    }
+
+    public static ItemStack kilotonLaunchPad() {
+        return kilotonItem("§aПусковая платформа 3×3", Items.OBSIDIAN, "launch_pad", "launch_platform", "silo");
+    }
+
+    public static ItemStack kilotonConsole() {
+        return kilotonItem("§aПульт управления пуском", Items.TARGET, "launch_console", "console");
+    }
+
+    public static ItemStack kilotonDesignator() {
+        return kilotonItem("§aЛазерный целеуказатель", Items.SPYGLASS, "laser_designator", "designator", "laser");
+    }
+
+    public static ItemStack kilotonRadar() {
+        return kilotonItem("§aРадар ПРО", Items.DAYLIGHT_DETECTOR, "radar");
+    }
+
+    public static ItemStack kilotonInterceptor() {
+        return kilotonItem("§aБатарея перехватчиков", Items.DISPENSER, "interceptor", "sam", "patriot");
+    }
+
+    public static ItemStack kilotonHazmat() {
+        return kilotonItem("§aКостюм химзащиты", Items.LEATHER_CHESTPLATE, "hazmat", "hazmat_suit");
+    }
+
+    public static ItemStack kilotonExosuit() {
+        return kilotonItem("§aЭкзокостюм", Items.NETHERITE_CHESTPLATE, "exosuit");
+    }
+
+    public static ItemStack kilotonShower() {
+        return kilotonItem("§aДезактивационный душ", Items.WATER_BUCKET, "shower", "decontamination");
+    }
+
+    public static ItemStack kilotonIodide() {
+        return kilotonItem("§aЙодид калия", Items.SUGAR, "potassium_iodide", "iodide", "pill");
+    }
+
+    public static ItemStack kilotonGeiger() {
+        return kilotonItem("§aСчётчик Гейгера", Items.COMPASS, "geiger", "dosimeter");
+    }
+
+    public static ItemStack kilotonVaultDoor() {
+        return kilotonItem("§aВзрывозащитная дверь 3×3 / 5×5", Items.IRON_DOOR, "vault_door", "hermetic_door", "blast_door", "door");
+    }
+
+    public static ItemStack kilotonSurveyMeter() {
+        return kilotonItem("§aИзмеритель убежища", Items.SPYGLASS, "shelter_survey", "survey_meter", "meter");
+    }
+
+    public static ItemStack kilotonCommandCenter() {
+        return kilotonItem("§aШтаб фракции (Escalation)", Items.BEACON, "command_center", "hq", "escalation");
+    }
+
+    // ===== QUESTS & ENTITIES =====
     public static EntityType<?> getEntityType(String questId) {
         return switch (questId) {
             case "q3", "q4" -> EntityType.IRON_GOLEM;
@@ -126,19 +425,16 @@ public class QuestVisuals {
             case "q10" -> new ItemStack(Items.RED_BED);
             case "q11" -> new ItemStack(Items.EMERALD);
             case "q12" -> new ItemStack(Items.ROTTEN_FLESH);
-            case "q13" -> {
-                ItemStack s = resolveItem("superbwarfare", "mortar", "artillery", "cannon");
-                yield s.isEmpty() ? new ItemStack(Items.TNT) : s;
-            }
+            case "q13" -> superbWeapon("mortar", "artillery", "cannon");
             case "q14" -> new ItemStack(Items.TNT);
             case "q15" -> new ItemStack(Items.LEATHER_BOOTS);
             case "q16", "q17", "q18", "q19" -> new ItemStack(Items.ZOMBIE_HEAD);
             case "q20" -> new ItemStack(Items.WRITABLE_BOOK);
-            case "q21" -> itemOrFallback("kiloton:uranium_ore", Items.DEEPSLATE_EMERALD_ORE);
-            case "q22" -> itemOrFallback("kiloton:enriched_uranium", Items.GLOWSTONE_DUST);
-            case "q23" -> itemOrFallback("kiloton:plutonium", Items.NETHER_STAR);
-            case "q24" -> itemOrFallback("kiloton:nuclear_bomb", Items.TNT);
-            case "q25" -> itemOrFallback("kiloton:vault_door", Items.IRON_DOOR);
+            case "q21" -> kilotonUraniumOre();
+            case "q22" -> kilotonEnriched();
+            case "q23" -> kilotonPlutonium();
+            case "q24" -> kilotonNuclearBomb();
+            case "q25" -> kilotonVaultDoor();
             case "q26" -> new ItemStack(Items.CLOCK);
             default -> ItemStack.EMPTY;
         };
@@ -162,7 +458,6 @@ public class QuestVisuals {
         }
         if (q.id().equals("q5")) {
             ItemStack[] grid = new ItemStack[9];
-            // Правильный рецепт меча: 1 и 4 — слитки (верх и центр среднего столбца), 7 — палка (низ среднего столбца)
             grid[1] = new ItemStack(Items.IRON_INGOT);
             grid[4] = new ItemStack(Items.IRON_INGOT);
             grid[7] = new ItemStack(Items.STICK);
@@ -180,50 +475,6 @@ public class QuestVisuals {
                 int px2 = Math.min(x + w, sx + row + 4);
                 if (px1 < px2) g.fill(px1, y + row, px2, y + row + 1, colB);
             }
-        }
-    }
-
-    public static void drawRadar(GuiGraphics g, int cx, int cy, int r, int color, long now) {
-        int dark = (0x60 << 24) | (color & 0xFFFFFF);
-        g.fill(cx - r, cy, cx + r + 1, cy + 1, dark);
-        g.fill(cx, cy - r, cx + 1, cy + r + 1, dark);
-        for (int ring = r / 2; ring <= r; ring += Math.max(4, r / 2)) {
-            drawCircle(g, cx, cy, ring, dark);
-        }
-        double angle = (now % 9000) / 9000.0 * Math.PI * 2.0;
-        for (int step = 0; step < r; step++) {
-            int px = cx + (int)(Math.cos(angle) * step);
-            int py = cy + (int)(Math.sin(angle) * step);
-            g.fill(px, py, px + 1, py + 1, color);
-        }
-        if ((now / 1500) % 2 == 0) {
-            g.fill(cx + r / 3, cy - r / 3, cx + r / 3 + 2, cy - r / 3 + 2, 0xFFFF4040);
-        }
-        if ((now / 2100) % 2 == 0) {
-            g.fill(cx - r / 2, cy + r / 4, cx - r / 2 + 2, cy + r / 4 + 2, 0xFF40FF80);
-        }
-    }
-
-    private static void drawCircle(GuiGraphics g, int cx, int cy, int r, int color) {
-        int steps = Math.max(16, r * 4);
-        for (int i = 0; i < steps; i++) {
-            double a = (i / (double) steps) * Math.PI * 2.0;
-            int px = cx + (int) Math.round(Math.cos(a) * r);
-            int py = cy + (int) Math.round(Math.sin(a) * r);
-            g.fill(px, py, px + 1, py + 1, color);
-        }
-    }
-
-    public static void drawWaveform(GuiGraphics g, int x, int y, int w, int h, int color, long now) {
-        g.fill(x, y + h / 2, x + w, y + h / 2 + 1, (0x40 << 24) | (color & 0xFFFFFF));
-        int prevY = y + h / 2;
-        for (int i = 0; i < w; i++) {
-            double t = (now / 750.0) + i * 0.25;
-            int py = y + h / 2 + (int)(Math.sin(t) * Math.cos(t * 0.37) * (h / 2 - 1));
-            int y1 = Math.min(prevY, py);
-            int y2 = Math.max(prevY, py);
-            g.fill(x + i, y1, x + i + 1, y2 + 1, color);
-            prevY = py;
         }
     }
 }
