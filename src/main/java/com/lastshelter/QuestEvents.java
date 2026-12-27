@@ -3,20 +3,20 @@ package com.lastshelter;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.Filterable;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
@@ -103,28 +103,59 @@ public class QuestEvents {
         if (!QuestManager.isCompleted(player.getUUID(), "q20")
                 && !QuestManager.hasNoteDropped(player.getUUID())
                 && player.getRandom().nextInt(100) == 0) {
-            QuestManager.setNoteDropped(player.getUUID());
-            player.spawnAtLocation(createNote());
-            complete(player, "q20");
+            ItemStack note = createNote();
+            if (!note.isEmpty()) {
+                ItemEntity itemEntity = new ItemEntity(
+                    zombie.level(),
+                    zombie.getX(),
+                    zombie.getY() + 0.5D,
+                    zombie.getZ(),
+                    note
+                );
+                itemEntity.setDefaultPickUpDelay();
+                boolean added = zombie.level().addFreshEntity(itemEntity);
+                if (added) {
+                    QuestManager.setNoteDropped(player.getUUID());
+                    complete(player, "q20");
+                }
+            }
         }
     }
 
     private static ItemStack createNote() {
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        CompoundTag tag = new CompoundTag();
-        CompoundTag display = new CompoundTag();
-        display.putString("Title", "Предсмертная записка");
-        display.putString("Author", "Неизвестный №22");
-        tag.put("display", display);
-        ListTag pages = new ListTag();
-        pages.add(StringTag.valueOf("{\"text\":\"День 1. Я слышал, что в секторе №23 что-то происходит. Не поверил.\"}"));
-        pages.add(StringTag.valueOf("{\"text\":\"День 3. Сосед перестал выходить из дома. Я слышал, как он ходит по комнате. Всю ночь.\"}"));
-        pages.add(StringTag.valueOf("{\"text\":\"День 5. Он вышел. Его глаза были... пустыми. Я запер дверь.\"}"));
-        pages.add(StringTag.valueOf("{\"text\":\"День 7. Воды нет. Электричества нет. Я слышу их на улице. Они не говорят. Они просто идут.\"}"));
-        pages.add(StringTag.valueOf("{\"text\":\"День 9. Я укушен. Не сильно. Но я знаю, что это значит. Я уже чувствую, как холодеют пальцы.\"}"));
-        pages.add(StringTag.valueOf("{\"text\":\"День 10. Если ты читаешь это — ты ещё жив. Значит, у тебя есть шанс. Не трать его.\\n\\nПрости, что не смог. — Неизвестный №22\"}"));
-        tag.put("pages", pages);
-        book.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+
+        List<String> pageTexts = List.of(
+            "День 1. Я слышал, что в секторе №23 что-то происходит. Не поверил.",
+            "День 3. Сосед перестал выходить из дома. Я слышал, как он ходит по комнате. Всю ночь.",
+            "День 5. Он вышел. Его глаза были... пустыми. Я запер дверь.",
+            "День 7. Воды нет. Электричества нет. Я слышу их на улице. Они не говорят. Они просто идут.",
+            "День 9. Я укушен. Не сильно. Но я знаю, что это значит. Я уже чувствую, как холодеют пальцы.",
+            "День 10. Если ты читаешь это — ты ещё жив. Значит, у тебя есть шанс. Не трать его.\n\nПрости, что не смог. — Неизвестный №22"
+        );
+
+        List<Filterable<String>> pages = new ArrayList<>();
+        for (String t : pageTexts) {
+            pages.add(new Filterable<>(t, null));
+        }
+
+        WrittenBookContent content = new WrittenBookContent(
+            new Filterable<>("Предсмертная записка", null),
+            "Неизвестный №22",
+            0,
+            pages,
+            true
+        );
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT, content);
+
+        book.set(DataComponents.CUSTOM_NAME, Component.literal("§6Предсмертная записка"));
+
+        List<Component> lore = new ArrayList<>();
+        for (String t : pageTexts) {
+            lore.add(Component.literal("§7" + t));
+        }
+        book.set(DataComponents.LORE, new ItemLore(lore));
+
         return book;
     }
 
