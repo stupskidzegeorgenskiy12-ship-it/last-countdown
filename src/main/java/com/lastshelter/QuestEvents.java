@@ -1,6 +1,7 @@
 package com.lastshelter;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -25,7 +26,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import java.util.*;
 
 public class QuestEvents {
-    private static final Map<UUID, Set<String>> KILLED_ZOMBIE_TYPES = new HashMap<>();
     private static final Set<UUID> HAS_DIED = new HashSet<>();
     public static final Map<UUID, QuestManager.Quest> LAST_COMPLETED = new HashMap<>();
     public static final Map<UUID, Long> LAST_COMPLETED_TIME = new HashMap<>();
@@ -44,9 +44,10 @@ public class QuestEvents {
         if (event.getEntity() instanceof LivingEntity
                 && event.getSource().getEntity() instanceof ServerPlayer player) {
             complete(player, "q3");
-            if (event.getSource().getEntity() instanceof Zombie) {
-                complete(player, "q9");
-            }
+        }
+        if (event.getEntity() instanceof ServerPlayer player
+                && event.getSource().getEntity() instanceof Zombie) {
+            complete(player, "q9");
         }
     }
 
@@ -67,9 +68,8 @@ public class QuestEvents {
         if (kills >= 25) complete(player, "q17");
         if (kills >= 50) complete(player, "q18");
 
-        String type = zombie.getType().getDescriptionId();
-        KILLED_ZOMBIE_TYPES.computeIfAbsent(player.getUUID(), k -> new HashSet<>()).add(type);
-        if (KILLED_ZOMBIE_TYPES.get(player.getUUID()).size() >= 6) {
+        QuestManager.addZombieType(player.getUUID(), zombie.getType().getDescriptionId());
+        if (QuestManager.getZombieTypesCount(player.getUUID()) >= 6) {
             complete(player, "q19");
         }
 
@@ -77,8 +77,7 @@ public class QuestEvents {
                 && !QuestManager.hasNoteDropped(player.getUUID())
                 && player.getRandom().nextInt(100) == 0) {
             QuestManager.setNoteDropped(player.getUUID());
-            ItemStack book = createNote();
-            player.spawnAtLocation(book);
+            player.spawnAtLocation(createNote());
             complete(player, "q20");
         }
     }
@@ -122,6 +121,21 @@ public class QuestEvents {
             }
         }
 
+        if (player.tickCount % 20 == 0) {
+            try {
+                var sm = player.serverLevel().structureManager();
+                var start = sm.getStructureAt(player.blockPosition());
+                if (start != null && start.isValid()) {
+                    var key = start.getStructure().unwrapKey();
+                    if (key.isPresent()) {
+                        String path = key.get().location().getPath();
+                        if (path.contains("village")) complete(player, "q11");
+                        else complete(player, "q12");
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
         checkInventory(player);
     }
 
@@ -133,9 +147,8 @@ public class QuestEvents {
                     || q.type() == QuestManager.QuestType.FIND_ITEM) {
                 for (ItemStack stack : inv.items) {
                     if (stack.isEmpty()) continue;
-                    String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                            .getKey(stack.getItem()).toString();
-                    if (q.itemId() != null && id.startsWith(q.itemId())) {
+                    String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+                    if (QuestManager.matchesItem(q, id)) {
                         complete(player, q.id());
                         break;
                     }
@@ -173,8 +186,7 @@ public class QuestEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) return;
-        String id = net.minecraft.core.registries.BuiltInRegistries.ITEM
-                .getKey(stack.getItem()).toString();
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         if (id.contains("kiloton") && (id.contains("nuclear") || id.contains("thermonuclear"))) {
             complete(player, "q26");
         }
@@ -190,14 +202,12 @@ public class QuestEvents {
             player.sendSystemMessage(Component.literal(
                 "§a[Задание выполнено] " + q.title()));
 
-            // Звук группы
-            String soundId = QuestManager.getGroupSound(q.group());
-            try {
-                ResourceLocation rl = ResourceLocation.parse(soundId);
-                var holder = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getHolder(rl);
-                holder.ifPresent(h -> player.level().playSound(null, player.blockPosition(),
-                    h.value(), SoundSource.PLAYERS, 1.0f, 1.0f));
-            } catch (Exception ignored) {}
+            if (questId.equals("q26")) {
+                playSound(player, "minecraft:entity.zombie.death", 1.5f, 0.5f);
+                playSound(player, "minecraft:entity.zombie.ambient", 1.5f, 0.5f);
+            } else {
+                playSound(player, QuestManager.getGroupSound(q.group()), 1.0f, 1.0f);
+            }
         }
 
         boolean allDone = QuestManager.QUESTS.stream()
@@ -205,8 +215,16 @@ public class QuestEvents {
         if (allDone) {
             player.sendSystemMessage(Component.literal(
                 "§c§lМИССИЯ ВЫПОЛНЕНА. СЕКТОР №23 УНИЧТОЖЕН."));
-            player.level().playSound(null, player.blockPosition(),
-                net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, SoundSource.PLAYERS, 1.0f, 1.0f);
+            playSound(player, "minecraft:entity.ender_dragon.growl", 1.0f, 1.0f);
         }
+    }
+
+    private static void playSound(ServerPlayer player, String id, float volume, float pitch) {
+        try {
+            ResourceLocation rl = ResourceLocation.parse(id);
+            var holder = BuiltInRegistries.SOUND_EVENT.getHolder(rl);
+            holder.ifPresent(h -> player.level().playSound(null, player.blockPosition(),
+                h.value(), SoundSource.PLAYERS, volume, pitch));
+        } catch (Exception ignored) {}
     }
 }
