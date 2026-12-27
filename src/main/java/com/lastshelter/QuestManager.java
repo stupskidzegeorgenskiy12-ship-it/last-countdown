@@ -30,11 +30,11 @@ public class QuestManager {
             "Скрафти железный меч.",
             QuestType.HAVE_ITEM, 1, "minecraft:iron_sword"),
 
-        new Quest("q6", "Последний отсчёт: Контакт", "Пистолетов",
-            "Найди любой пистолет из TaCZ.",
-            QuestType.FIND_ITEM, 1, "tacz:"),
-        new Quest("q7", "Последний отсчёт: Контакт", "Большая штука",
-            "Найди любое оружие TaCZ, кроме пистолетов.",
+        new Quest("q6", "Последний отсчёт: Контакт", "Порох в глазах",
+            "Добудь порох.",
+            QuestType.HAVE_ITEM, 1, "minecraft:gunpowder"),
+        new Quest("q7", "Последний отсчёт: Контакт", "Воняет порохом",
+            "Найди любое оружие из TaCZ.",
             QuestType.FIND_ITEM, 1, "tacz:"),
         new Quest("q8", "Последний отсчёт: Контакт", "Первый контакт",
             "Посмотри на любого зомби.",
@@ -50,16 +50,16 @@ public class QuestManager {
             "Найди деревню.",
             QuestType.FIND_VILLAGE, 1, null),
         new Quest("q12", "Последний отсчёт: Исследование", "Невыжившие",
-            "Найди любые руины или структуру (кроме деревни).",
+            "Найди заброшенную деревню или город из The Lost Cities.",
             QuestType.FIND_LOST_CITY, 1, null),
         new Quest("q13", "Последний отсчёт: Исследование", "Это что такое?",
-            "Получи любой предмет Sanity: Renewed (кроме венка).",
-            QuestType.FIND_ITEM, 1, "sanity_renewed:"),
+            "Получи любой предмет Superb Warfare.",
+            QuestType.FIND_ITEM, 1, "superbwarfare:"),
         new Quest("q14", "Последний отсчёт: Исследование", "БАБАХ!",
             "Пусть в мире произойдёт любой взрыв.",
             QuestType.ANY_EXPLOSION, 1, null),
         new Quest("q15", "Последний отсчёт: Исследование", "Бегун на унитазе",
-            "Пройди 10000 блоков пешком.",
+            "Преодолей 10000 блоков любым способом.",
             QuestType.WALK_DISTANCE, 10000, null),
 
         new Quest("q16", "Последний отсчёт: Оборона", "Десятка",
@@ -141,14 +141,63 @@ public class QuestManager {
     public static final Set<UUID> NOTE_DROPPED = new HashSet<>();
     public static final Map<UUID, Set<String>> ZOMBIE_TYPES_KILLED = new HashMap<>();
 
+    public static QuestSavedData ACTIVE_DATA = null;
+
+    public static void bindSavedData(QuestSavedData data) {
+        COMPLETED.clear();
+        KILLS.clear();
+        WALKED.clear();
+        NOTE_DROPPED.clear();
+        ZOMBIE_TYPES_KILLED.clear();
+
+        ACTIVE_DATA = data;
+        COMPLETED.putAll(data.completed);
+        KILLS.putAll(data.kills);
+        WALKED.putAll(data.walked);
+        NOTE_DROPPED.addAll(data.noteDropped);
+        ZOMBIE_TYPES_KILLED.putAll(data.zombieTypes);
+    }
+
+    public static void clearAll() {
+        COMPLETED.clear();
+        KILLS.clear();
+        WALKED.clear();
+        NOTE_DROPPED.clear();
+        ZOMBIE_TYPES_KILLED.clear();
+        ACTIVE_DATA = null;
+    }
+
+    private static void syncToData() {
+        if (ACTIVE_DATA != null) {
+            ACTIVE_DATA.completed.clear();
+            ACTIVE_DATA.completed.putAll(COMPLETED);
+            ACTIVE_DATA.kills.clear();
+            ACTIVE_DATA.kills.putAll(KILLS);
+            ACTIVE_DATA.walked.clear();
+            ACTIVE_DATA.walked.putAll(WALKED);
+            ACTIVE_DATA.noteDropped.clear();
+            ACTIVE_DATA.noteDropped.addAll(NOTE_DROPPED);
+            ACTIVE_DATA.zombieTypes.clear();
+            ACTIVE_DATA.zombieTypes.putAll(ZOMBIE_TYPES_KILLED);
+            ACTIVE_DATA.setDirty();
+        }
+    }
+
     public static int getKills(UUID player) { return KILLS.getOrDefault(player, 0); }
-    public static void addKill(UUID player) { KILLS.merge(player, 1, Integer::sum); }
+    public static void addKill(UUID player) {
+        KILLS.merge(player, 1, Integer::sum);
+        syncToData();
+    }
 
     public static double getWalked(UUID player) { return WALKED.getOrDefault(player, 0.0); }
-    public static void addWalked(UUID player, double dist) { WALKED.merge(player, dist, Double::sum); }
+    public static void addWalked(UUID player, double dist) {
+        WALKED.merge(player, dist, Double::sum);
+        syncToData();
+    }
 
     public static void addZombieType(UUID player, String type) {
         ZOMBIE_TYPES_KILLED.computeIfAbsent(player, k -> new HashSet<>()).add(type);
+        syncToData();
     }
 
     public static int getZombieTypesCount(UUID player) {
@@ -161,6 +210,7 @@ public class QuestManager {
 
     public static void markCompleted(UUID player, String questId) {
         COMPLETED.computeIfAbsent(player, k -> new HashSet<>()).add(questId);
+        syncToData();
     }
 
     public static boolean hasNoteDropped(UUID player) {
@@ -169,6 +219,7 @@ public class QuestManager {
 
     public static void setNoteDropped(UUID player) {
         NOTE_DROPPED.add(player);
+        syncToData();
     }
 
     public static Quest getQuest(String id) {
@@ -191,9 +242,9 @@ public class QuestManager {
         if (q.itemId() == null) return false;
         return switch (q.id()) {
             case "q2" -> id.contains("garland");
-            case "q6" -> id.startsWith("tacz:") && isPistol(id);
-            case "q7" -> id.startsWith("tacz:") && !isPistol(id);
-            case "q13" -> id.startsWith("sanity_renewed:") && !id.contains("garland");
+            case "q6" -> id.equals("minecraft:gunpowder");
+            case "q7" -> id.startsWith("tacz:");
+            case "q13" -> id.startsWith("superbwarfare:");
             case "q21" -> id.contains("uranium") && id.contains("ore");
             case "q22" -> id.contains("enriched") && id.contains("uranium");
             case "q23" -> id.contains("plutonium");
@@ -201,11 +252,5 @@ public class QuestManager {
             case "q25" -> id.contains("hermetic");
             default -> id.startsWith(q.itemId());
         };
-    }
-
-    private static boolean isPistol(String id) {
-        return id.contains("pistol") || id.contains("glock") || id.contains("deagle")
-            || id.contains("m1911") || id.contains("m9") || id.contains("beretta")
-            || id.contains("colt") || id.contains("revolver") || id.contains("magnum");
     }
 }
