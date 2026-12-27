@@ -29,6 +29,8 @@ public class QuestEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            player.sendSystemMessage(Component.literal(
+                "§eВы — тайный агент организации SURICAT. Ваша миссия: провести последнее уничтожение ЗОМБИ ЛИХОРАДКИ в секторе №23 западной Европы. Желаем вам удачи в исполнении вашей миссии..."));
             complete(player, "q1");
         }
     }
@@ -38,6 +40,10 @@ public class QuestEvents {
         if (event.getEntity() instanceof LivingEntity
                 && event.getSource().getEntity() instanceof ServerPlayer player) {
             complete(player, "q3");
+            // Задание 9: получение урона/заражения от зомби
+            if (event.getSource().getEntity() instanceof Zombie) {
+                complete(player, "q9");
+            }
         }
     }
 
