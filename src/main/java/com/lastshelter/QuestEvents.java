@@ -8,6 +8,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -17,20 +18,44 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.*;
 
 public class QuestEvents {
     private static final Set<UUID> HAS_DIED = new HashSet<>();
+    private static final Map<UUID, Vec3> LAST_POS = new HashMap<>();
     public static final Map<UUID, QuestManager.Quest> LAST_COMPLETED = new HashMap<>();
     public static final Map<UUID, Long> LAST_COMPLETED_TIME = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        ServerLevel overworld = event.getServer().overworld();
+        QuestSavedData data = overworld.getDataStorage().computeIfAbsent(
+            new SavedData.Factory<>(QuestSavedData::new, QuestSavedData::load, null),
+            "lastshelter_quests"
+        );
+        QuestManager.bindSavedData(data);
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        QuestManager.clearAll();
+        LAST_POS.clear();
+        HAS_DIED.clear();
+        LAST_COMPLETED.clear();
+        LAST_COMPLETED_TIME.clear();
+    }
 
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -115,11 +140,15 @@ public class QuestEvents {
             }
         }
 
-        double dist = player.getDeltaMovement().horizontalDistance();
-        if (dist > 0.01) {
-            QuestManager.addWalked(player.getUUID(), dist);
-            if (QuestManager.getWalked(player.getUUID()) >= 10000) {
-                complete(player, "q15");
+        Vec3 current = player.position();
+        Vec3 prev = LAST_POS.put(player.getUUID(), current);
+        if (prev != null) {
+            double dist = prev.distanceTo(current);
+            if (dist > 0.0 && dist < 100.0) {
+                QuestManager.addWalked(player.getUUID(), dist);
+                if (QuestManager.getWalked(player.getUUID()) >= 10000) {
+                    complete(player, "q15");
+                }
             }
         }
 
@@ -133,12 +162,14 @@ public class QuestEvents {
                         ResourceLocation key = registry.getKey(structure);
                         if (key != null) {
                             String path = key.getPath();
-                            if (path.contains("village")) {
-                                complete(player, "q11");
-                            } else {
+                            if (path.contains("lostcity") || path.contains("lost_cities")
+                                    || path.contains("lost_city") || path.contains("abandoned")
+                                    || path.contains("ruin") || path.contains("deserted")
+                                    || path.contains("decayed")) {
                                 complete(player, "q12");
+                            } else if (path.contains("village")) {
+                                complete(player, "q11");
                             }
-                            break;
                         }
                     }
                 }
@@ -168,8 +199,8 @@ public class QuestEvents {
 
     @SubscribeEvent
     public static void onExplosion(ExplosionEvent.Detonate event) {
-        for (Entity e : event.getAffectedEntities()) {
-            if (e instanceof ServerPlayer player) {
+        if (event.getLevel() instanceof ServerLevel serverLevel) {
+            for (ServerPlayer player : serverLevel.players()) {
                 complete(player, "q14");
             }
         }
@@ -208,8 +239,6 @@ public class QuestEvents {
         if (q != null) {
             LAST_COMPLETED.put(player.getUUID(), q);
             LAST_COMPLETED_TIME.put(player.getUUID(), System.currentTimeMillis());
-            player.sendSystemMessage(Component.literal(
-                "§a[Задание выполнено] " + q.title()));
 
             if (questId.equals("q26")) {
                 playSound(player, "minecraft:entity.zombie.death", 1.5f, 0.5f);
@@ -222,8 +251,6 @@ public class QuestEvents {
         boolean allDone = QuestManager.QUESTS.stream()
                 .allMatch(qq -> QuestManager.isCompleted(player.getUUID(), qq.id()));
         if (allDone) {
-            player.sendSystemMessage(Component.literal(
-                "§c§lМИССИЯ ВЫПОЛНЕНА. СЕКТОР №23 УНИЧТОЖЕН."));
             playSound(player, "minecraft:entity.ender_dragon.growl", 1.0f, 1.0f);
         }
     }
