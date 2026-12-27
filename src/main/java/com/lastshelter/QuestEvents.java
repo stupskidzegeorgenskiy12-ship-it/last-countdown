@@ -2,6 +2,7 @@ package com.lastshelter;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -15,6 +16,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -126,10 +128,11 @@ public class QuestEvents {
                 var sm = player.serverLevel().structureManager();
                 var structures = sm.getAllStructuresAt(player.blockPosition());
                 if (structures != null && !structures.isEmpty()) {
-                    for (var structure : structures.keySet()) {
-                        var key = BuiltInRegistries.STRUCTURE.getKey(structure);
+                    var registry = player.serverLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
+                    for (Structure structure : structures.keySet()) {
+                        ResourceLocation key = registry.getKey(structure);
                         if (key != null) {
-                            String path = key.location().getPath();
+                            String path = key.getPath();
                             if (path.contains("village")) {
                                 complete(player, "q11");
                             } else {
