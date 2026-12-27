@@ -21,3 +21,10 @@ type = "required"
 versionRange = "[2.0,)"
 ordering = "NONE"
 side = "BOTH"
+
+[[dependencies.lastshelter]]
+modId = "mutantszombies"
+type = "optional"
+versionRange = "[1.0,)"
+ordering = "NONE"
+side = "BOTH"
