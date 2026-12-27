@@ -53,7 +53,7 @@ public class QuestHud {
         List<FormattedCharSequence> lines = mc.font.split(
             net.minecraft.network.chat.Component.literal(q.hint()), w - 48);
         int shownLines = Math.min(lines.size(), 2);
-        int h = 26 + shownLines * 10 + (target > 0 ? 10 : 4);
+        int h = 28 + shownLines * 10 + (target > 0 ? 10 : 4);
 
         g.fill(x, y, x + w, y + h, 0xD80E1318);
         g.fill(x, y, x + 3, y + h, color | 0xFF000000);
@@ -65,12 +65,12 @@ public class QuestHud {
         Entity ent = QuestVisuals.getEntity(q);
         if (ent != null) {
             int bob = (int)(Math.sin(now / 350.0) * 1.5);
-            QuestVisuals.renderEntity(g, ent, x + 17, y + 26 + bob, 11.0f, now);
+            QuestVisuals.renderEntity(g, ent, x + 18, y + h - 6 + bob, 12.0f, now);
         } else {
             ItemStack icon = QuestVisuals.getPrimaryItem(q);
             if (!icon.isEmpty()) {
                 int bob = (int)(Math.sin(now / 350.0) * 1.5);
-                g.renderItem(icon, x + 8, y + 6 + bob);
+                g.renderItem(icon, x + 8, y + 7 + bob);
             }
         }
 
