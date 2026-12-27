@@ -14,7 +14,7 @@ public class QuestCommand {
                 .executes(ctx -> {
                     if (ctx.getSource().getPlayer() instanceof ServerPlayer sp) {
                         sp.sendSystemMessage(Component.literal(
-                            "§eОткрой экран заданий на клиенте (позже — клавишей)."));
+                            "§eОткрой экран заданий на клиенте (позже — клавишей J)."));
                     }
                     return 1;
                 })
