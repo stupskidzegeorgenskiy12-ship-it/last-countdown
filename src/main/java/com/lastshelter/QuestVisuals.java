@@ -1,11 +1,13 @@
 package com.lastshelter;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import com.mojang.blaze3d.platform.Lighting;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -13,6 +15,7 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
@@ -29,6 +32,7 @@ public class QuestVisuals {
             ResourceLocation rl = BuiltInRegistries.ITEM.getKey(item);
             if (!rl.getNamespace().equals(namespace)) continue;
             String path = rl.getPath();
+            if (path.contains("spawn_egg") || path.contains("entity") || path.contains("shell")) continue;
             if (keywords.length == 0) return new ItemStack(item);
             for (String kw : keywords) {
                 if (path.contains(kw)) return new ItemStack(item);
@@ -36,6 +40,45 @@ public class QuestVisuals {
             if (fallback.isEmpty()) fallback = new ItemStack(item);
         }
         return fallback;
+    }
+
+    public static ItemStack itemOrFallback(String id, Item fallbackItem) {
+        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+        if (item == Items.AIR) return new ItemStack(fallbackItem);
+        return new ItemStack(item);
+    }
+
+    // TaCZ: все пушки имеют ID tacz:modern_kinetic_gun; без компонента GunId модель "битая"
+    public static ItemStack createTaczGun() {
+        Item gunItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("tacz:modern_kinetic_gun"));
+        if (gunItem == Items.AIR) return new ItemStack(Items.CROSSBOW);
+        ItemStack stack = new ItemStack(gunItem);
+
+        try {
+            CompoundTag tag = new CompoundTag();
+            tag.putString("GunId", "tacz:ak47");
+            tag.putString("AmmoCount", "30");
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        } catch (Throwable ignored) {}
+
+        try {
+            for (var entry : BuiltInRegistries.DATA_COMPONENT_TYPE.entrySet()) {
+                ResourceLocation key = entry.getKey().location();
+                if (!key.getNamespace().equals("tacz") && !key.getPath().contains("gun")) continue;
+                var type = entry.getValue();
+                try {
+                    if (type.codec() != null) {
+                        // Пробуем строку через кодек/рефлексию не трогаем — оставляем CUSTOM_DATA выше
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+
+        // Если не удалось привязать компонент и игра рисует missing-текстуру, даём ванильный fallback
+        if (stack.getComponentsPatch().isEmpty()) {
+            return new ItemStack(Items.CROSSBOW);
+        }
+        return stack;
     }
 
     public static EntityType<?> getEntityType(String questId) {
@@ -69,13 +112,14 @@ public class QuestVisuals {
         return created;
     }
 
-    public static void renderEntity(GuiGraphics g, Entity entity, int x, int y, float scale, long now) {
+    // footY — координата ног в GUI (модель растёт вверх от неё)
+    public static void renderEntity(GuiGraphics g, Entity entity, int x, int footY, float scale, long now) {
         if (entity == null) return;
         Minecraft mc = Minecraft.getInstance();
         float yaw = (float)((now / 25.0) % 360.0);
         g.pose().pushPose();
-        g.pose().translate(x, y, 50.0);
-        g.pose().scale(scale, scale, scale);
+        g.pose().translate(x, footY, 50.0);
+        g.pose().scale(scale, -scale, scale);
         g.pose().mulPose(Axis.YP.rotationDegrees(yaw));
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
@@ -91,49 +135,30 @@ public class QuestVisuals {
         return switch (q.id()) {
             case "q1" -> new ItemStack(Items.WRITTEN_BOOK);
             case "q2" -> {
-                ItemStack s = resolveItem("sanity_renewed", "garland", "wreath");
+                ItemStack s = resolveItem("sanity_renewed", "garland", "wreath", "crown");
                 yield s.isEmpty() ? new ItemStack(Items.FLOWERING_AZALEA) : s;
             }
             case "q3", "q4" -> new ItemStack(Items.IRON_INGOT);
             case "q5" -> new ItemStack(Items.IRON_SWORD);
             case "q6" -> new ItemStack(Items.GUNPOWDER);
-            case "q7" -> {
-                ItemStack s = resolveItem("tacz", "akm", "ak_", "rifle", "gun");
-                yield s.isEmpty() ? new ItemStack(Items.IRON_SWORD) : s;
-            }
+            case "q7" -> createTaczGun();
             case "q8", "q9" -> new ItemStack(Items.ZOMBIE_HEAD);
             case "q10" -> new ItemStack(Items.RED_BED);
             case "q11" -> new ItemStack(Items.EMERALD);
             case "q12" -> new ItemStack(Items.ROTTEN_FLESH);
             case "q13" -> {
-                ItemStack s = resolveItem("superbwarfare", "mortar", "artillery", "launcher", "cannon");
+                ItemStack s = resolveItem("superbwarfare", "mortar", "artillery", "cannon");
                 yield s.isEmpty() ? new ItemStack(Items.TNT) : s;
             }
             case "q14" -> new ItemStack(Items.TNT);
             case "q15" -> new ItemStack(Items.LEATHER_BOOTS);
-            case "q16", "q17", "q18" -> new ItemStack(Items.ZOMBIE_HEAD);
-            case "q19" -> new ItemStack(Items.ZOMBIE_HEAD);
+            case "q16", "q17", "q18", "q19" -> new ItemStack(Items.ZOMBIE_HEAD);
             case "q20" -> new ItemStack(Items.WRITABLE_BOOK);
-            case "q21" -> {
-                ItemStack s = resolveItem("kiloton", "uranium_ore", "uranium");
-                yield s.isEmpty() ? new ItemStack(Items.DEEPSLATE_EMERALD_ORE) : s;
-            }
-            case "q22" -> {
-                ItemStack s = resolveItem("kiloton", "enriched_uranium", "enriched");
-                yield s.isEmpty() ? new ItemStack(Items.GLOWSTONE_DUST) : s;
-            }
-            case "q23" -> {
-                ItemStack s = resolveItem("kiloton", "plutonium");
-                yield s.isEmpty() ? new ItemStack(Items.NETHER_STAR) : s;
-            }
-            case "q24" -> {
-                ItemStack s = resolveItem("kiloton", "nuclear_bomb", "thermonuclear", "bomb");
-                yield s.isEmpty() ? new ItemStack(Items.TNT) : s;
-            }
-            case "q25" -> {
-                ItemStack s = resolveItem("kiloton", "vault", "hermetic", "door");
-                yield s.isEmpty() ? new ItemStack(Items.IRON_DOOR) : s;
-            }
+            case "q21" -> itemOrFallback("kiloton:uranium_ore", Items.DEEPSLATE_EMERALD_ORE);
+            case "q22" -> itemOrFallback("kiloton:enriched_uranium", Items.GLOWSTONE_DUST);
+            case "q23" -> itemOrFallback("kiloton:plutonium", Items.NETHER_STAR);
+            case "q24" -> itemOrFallback("kiloton:nuclear_bomb", Items.TNT);
+            case "q25" -> itemOrFallback("kiloton:vault_door", Items.IRON_DOOR);
             case "q26" -> new ItemStack(Items.CLOCK);
             default -> ItemStack.EMPTY;
         };
@@ -142,22 +167,24 @@ public class QuestVisuals {
     public static RecipeData getRecipe(QuestManager.Quest q) {
         if (q.id().equals("q2")) {
             ItemStack[] grid = new ItemStack[9];
-            ItemStack flower = resolveItem("sanity_renewed", "flower", "petal", "bloom");
-            if (flower.isEmpty()) flower = new ItemStack(Items.POPPY);
+            Item[] flowers = {
+                Items.POPPY, Items.DANDELION, Items.CORNFLOWER, Items.OXEYE_DAISY,
+                Items.ALLIUM, Items.AZURE_BLUET, Items.RED_TULIP, Items.ORANGE_TULIP
+            };
+            int f = 0;
             for (int i = 0; i < 9; i++) {
-                grid[i] = (i == 4) ? ItemStack.EMPTY : flower.copyWithCount(1);
+                if (i == 4) grid[i] = ItemStack.EMPTY;
+                else grid[i] = new ItemStack(flowers[f++ % flowers.length]);
             }
-            ItemStack out = resolveItem("sanity_renewed", "garland", "wreath");
+            ItemStack out = resolveItem("sanity_renewed", "garland", "wreath", "crown");
             if (out.isEmpty()) out = new ItemStack(Items.FLOWERING_AZALEA);
             return new RecipeData(grid, out);
         }
         if (q.id().equals("q5")) {
             ItemStack[] grid = new ItemStack[9];
-            ItemStack ingot = new ItemStack(Items.IRON_INGOT);
-            ItemStack stick = new ItemStack(Items.STICK);
-            grid[0] = ingot; grid[1] = ingot;
-            grid[4] = stick;
-            grid[7] = stick;
+            grid[0] = new ItemStack(Items.IRON_INGOT);
+            grid[3] = new ItemStack(Items.IRON_INGOT);
+            grid[7] = new ItemStack(Items.STICK);
             return new RecipeData(grid, new ItemStack(Items.IRON_SWORD));
         }
         return null;
