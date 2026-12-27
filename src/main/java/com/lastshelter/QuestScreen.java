@@ -61,13 +61,12 @@ public class QuestScreen extends Screen {
         g.fill(x0, y0, x0 + w, y0 + 22, 0xFF181F26);
         g.fill(x0, y0, x0 + w, y0 + 2, 0xFFE0A030);
 
-        QuestVisuals.drawDitherBand(g, x0 + w - 180, y0 + 4, 90, 14, 0x80E0A030, (int)(now / 100));
-        QuestVisuals.drawHazardStripes(g, x0 + w - 86, y0 + 4, 68, 14, 0xFFE0A030, 0xFF101418, (int)(now / 40));
+        QuestVisuals.drawHazardStripes(g, x0 + w - 86, y0 + 4, 68, 14, 0xFFE0A030, 0xFF101418, (int)(now / 120));
 
         g.drawString(this.font, "§6SURICAT // LAST SHELTER TERMINAL", x0 + 8, y0 + 6, 0xFFFFFF);
         String sector = "§7SECTOR #23 §8| §a" + (QuestManager.GROUPS.size() - 1) + " MODULES";
         g.drawString(this.font, sector, x0 + 210, y0 + 6, 0xAAAAAA);
-        if ((now / 500) % 2 == 0) {
+        if ((now / 1100) % 2 == 0) {
             g.drawString(this.font, "§c● LIVE", x0 + w - 126, y0 + 6, 0xFFFF4040);
         }
         g.drawString(this.font, "§c[X]", x0 + w - 22, y0 + 6, 0xFFFF4040);
@@ -84,8 +83,6 @@ public class QuestScreen extends Screen {
             int color = QuestManager.getGroupColor(group);
 
             g.fill(tx, tabY, tx + tabW - 2, tabY + tabH, active ? 0xFF232B32 : (hover ? 0xFF1D242B : 0xFF151A20));
-            QuestVisuals.drawDitherBand(g, tx + tabW - 30, tabY + 3, 26, tabH - 6,
-                ((active ? 0xC0 : 0x50) << 24) | (color & 0xFFFFFF), (int)(now / 120) + i * 3);
             if (active) {
                 g.fill(tx, tabY + tabH - 2, tx + tabW - 2, tabY + tabH, color | 0xFF000000);
                 g.fill(tx, tabY, tx + 3, tabY + tabH, color | 0xFF000000);
@@ -93,8 +90,9 @@ public class QuestScreen extends Screen {
             g.drawString(this.font, shortName(i), tx + 6, tabY + 6, active ? color : (hover ? 0xFFFFFF : 0xAAAAAA));
         }
 
-        int scanY = y0 + 50 + (int)((now / 18) % (h - 74));
-        g.fill(x0 + 4, scanY, x0 + w - 4, scanY + 1, 0x18FFFFFF);
+        // медленная сканирующая линия
+        int scanY = y0 + 50 + (int)((now / 80) % (h - 74));
+        g.fill(x0 + 4, scanY, x0 + w - 4, scanY + 1, 0x14FFFFFF);
 
         var player = this.minecraft != null ? this.minecraft.player : null;
         if (player != null) {
@@ -124,8 +122,6 @@ public class QuestScreen extends Screen {
                 int rowBg = done ? 0xFF172E1E : (selected ? 0xFF222B32 : (hover ? 0xFF1B2228 : 0xFF14191E));
                 g.fill(listX, ry, listX + listW, ry + rowH, rowBg);
                 g.fill(listX, ry, listX + 3, ry + rowH, done ? 0xFF4FCF6F : color);
-                QuestVisuals.drawDitherBand(g, listX + listW - 28, ry + 2, 24, rowH - 4,
-                    0x40 << 24 | (color & 0xFFFFFF), (int)(now / 150));
 
                 Entity ent = QuestVisuals.getEntity(q);
                 if (ent != null) {
@@ -192,7 +188,8 @@ public class QuestScreen extends Screen {
                 g.drawString(this.font, "§8ОБРАЗЕЦ / ЦЕЛЬ", detX + 8, boxY + 4, 0x777777);
 
                 int px = detX + 4 + itemBoxW / 2;
-                int bob = (int)(Math.sin(now / 320.0) * 2.5);
+                // медленное покачивание
+                int bob = (int)(Math.sin(now / 850.0) * 1.8);
                 int footY = boxY + boxH - 14;
 
                 Entity ent = QuestVisuals.getEntity(sel);
@@ -287,7 +284,7 @@ public class QuestScreen extends Screen {
         g.fill(x0, y0 + h - 18, x0 + w, y0 + h - 17, 0x40FFFFFF);
         g.drawString(this.font, "§7[ЛКМ] выбор / вкладка  [1-6 / Tab] вкладки  [J / ESC] закрыть",
             x0 + 8, y0 + h - 12, 0xAAAAAA);
-        if ((now / 400) % 2 == 0) {
+        if ((now / 900) % 2 == 0) {
             g.drawString(this.font, "§6█", x0 + w - 16, y0 + h - 12, 0xFFE0A030);
         }
 
