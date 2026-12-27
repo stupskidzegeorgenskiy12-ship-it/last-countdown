@@ -21,11 +21,17 @@ import net.minecraft.world.level.Level;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 public class QuestVisuals {
     public record RecipeData(ItemStack[] grid, ItemStack output) {}
 
     private static final Map<String, Entity> ENTITY_CACHE = new HashMap<>();
+
+    // Проверенные GunId, которые реально рисуются в текущей сборке TaCZ
+    private static final Set<String> VALID_TACZ_GUN_IDS = Set.of(
+        "tacz:glock_17", "tacz:ak47", "tacz:m4a1", "tacz:m700", "tacz:rpk", "tacz:rpg7"
+    );
 
     public static ItemStack resolveItem(String namespace, String... keywords) {
         for (String kw : keywords) {
@@ -64,6 +70,10 @@ public class QuestVisuals {
     }
 
     public static ItemStack getTaczGun(String gunId, Item fallback) {
+        // Не пытаемся рендерить непроверенные GunId — иначе будет missing-текстура
+        if (!VALID_TACZ_GUN_IDS.contains(gunId)) {
+            return new ItemStack(fallback);
+        }
         Item gunItem = BuiltInRegistries.ITEM.get(ResourceLocation.parse("tacz:modern_kinetic_gun"));
         if (gunItem == Items.AIR) return new ItemStack(fallback);
         ItemStack stack = new ItemStack(gunItem);
@@ -78,14 +88,13 @@ public class QuestVisuals {
     }
 
     public static ItemStack getTaczAmmo(String caliber, Item fallback) {
-        ItemStack s = resolveItem("tacz", caliber, "ammo", "bullet", "round");
-        if (s.isEmpty()) s = resolveItem("tacz", "ammo", "bullet", "round");
-        return s.isEmpty() ? new ItemStack(fallback) : s;
+        // Патроны TaCZ без компонентов рендерятся «битыми», используем ванильные иконки
+        return new ItemStack(fallback);
     }
 
     public static ItemStack getTable(String keyword, Item fallback) {
-        ItemStack s = resolveItem("tacz", keyword, "table");
-        return s.isEmpty() ? new ItemStack(fallback) : s;
+        // Блоки-столы TaCZ могут не иметь модели/быть 2-блочными — используем безопасный ванильный значок
+        return new ItemStack(fallback);
     }
 
     public static ItemStack getMaterial(String key) {
@@ -104,10 +113,7 @@ public class QuestVisuals {
             case "quartz" -> new ItemStack(Items.QUARTZ);
             case "blaze_rod" -> new ItemStack(Items.BLAZE_ROD);
             case "netherite" -> new ItemStack(Items.NETHERITE_INGOT);
-            case "ammo_box" -> {
-                ItemStack s = resolveItem("tacz", "ammo_box", "ammobox", "box");
-                yield s.isEmpty() ? new ItemStack(Items.CHEST) : s;
-            }
+            case "ammo_box" -> new ItemStack(Items.CHEST);
             default -> ItemStack.EMPTY;
         };
     }
