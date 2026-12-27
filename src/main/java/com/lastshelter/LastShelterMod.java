@@ -11,5 +11,11 @@ public class LastShelterMod {
     public LastShelterMod(IEventBus modBus) {
         NeoForge.EVENT_BUS.register(QuestEvents.class);
         NeoForge.EVENT_BUS.register(QuestCommand.class);
+
+        // Клиентские события: клавиша и тик
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            modBus.register(QuestKeybind.class);
+            NeoForge.EVENT_BUS.register(QuestKeybind.class);
+        }
     }
 }
