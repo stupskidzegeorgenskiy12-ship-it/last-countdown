@@ -96,7 +96,6 @@ public class QuestVisuals {
     public static void renderEntity(GuiGraphics g, Entity entity, int x, int footY, float scale, long now) {
         if (entity == null) return;
         Minecraft mc = Minecraft.getInstance();
-        // медленное вращение
         float yaw = (float)((now / 130.0) % 360.0);
         g.pose().pushPose();
         g.pose().translate(x, footY, 50.0);
@@ -163,8 +162,9 @@ public class QuestVisuals {
         }
         if (q.id().equals("q5")) {
             ItemStack[] grid = new ItemStack[9];
-            grid[0] = new ItemStack(Items.IRON_INGOT);
-            grid[3] = new ItemStack(Items.IRON_INGOT);
+            // Правильный рецепт меча: 1 и 4 — слитки (верх и центр среднего столбца), 7 — палка (низ среднего столбца)
+            grid[1] = new ItemStack(Items.IRON_INGOT);
+            grid[4] = new ItemStack(Items.IRON_INGOT);
             grid[7] = new ItemStack(Items.STICK);
             return new RecipeData(grid, new ItemStack(Items.IRON_SWORD));
         }
@@ -190,7 +190,6 @@ public class QuestVisuals {
         for (int ring = r / 2; ring <= r; ring += Math.max(4, r / 2)) {
             drawCircle(g, cx, cy, ring, dark);
         }
-        // медленнее развёртка
         double angle = (now % 9000) / 9000.0 * Math.PI * 2.0;
         for (int step = 0; step < r; step++) {
             int px = cx + (int)(Math.cos(angle) * step);
@@ -219,7 +218,6 @@ public class QuestVisuals {
         g.fill(x, y + h / 2, x + w, y + h / 2 + 1, (0x40 << 24) | (color & 0xFFFFFF));
         int prevY = y + h / 2;
         for (int i = 0; i < w; i++) {
-            // медленнее волна
             double t = (now / 750.0) + i * 0.25;
             int py = y + h / 2 + (int)(Math.sin(t) * Math.cos(t * 0.37) * (h / 2 - 1));
             int y1 = Math.min(prevY, py);
