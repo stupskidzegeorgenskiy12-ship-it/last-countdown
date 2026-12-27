@@ -10,14 +10,18 @@ public class QuestScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Отключаем размытие и затемнение фона
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(g, mouseX, mouseY, partialTick);
+        int y = 50;
         g.drawCenteredString(this.font, this.title, this.width / 2, 20, 0xFFFFFF);
 
         var player = this.minecraft.player;
         if (player == null) return;
 
-        int y = 50;
         String lastGroup = "";
         for (var q : QuestManager.QUESTS) {
             if (!q.group().equals(lastGroup)) {
