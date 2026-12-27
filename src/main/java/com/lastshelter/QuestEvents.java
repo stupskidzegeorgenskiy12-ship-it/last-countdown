@@ -124,13 +124,19 @@ public class QuestEvents {
         if (player.tickCount % 20 == 0) {
             try {
                 var sm = player.serverLevel().structureManager();
-                var start = sm.getStructureAt(player.blockPosition());
-                if (start != null && start.isValid()) {
-                    var key = start.getStructure().unwrapKey();
-                    if (key.isPresent()) {
-                        String path = key.get().location().getPath();
-                        if (path.contains("village")) complete(player, "q11");
-                        else complete(player, "q12");
+                var structures = sm.getAllStructuresAt(player.blockPosition());
+                if (structures != null && !structures.isEmpty()) {
+                    for (var structure : structures.keySet()) {
+                        var key = BuiltInRegistries.STRUCTURE.getKey(structure);
+                        if (key != null) {
+                            String path = key.location().getPath();
+                            if (path.contains("village")) {
+                                complete(player, "q11");
+                            } else {
+                                complete(player, "q12");
+                            }
+                            break;
+                        }
                     }
                 }
             } catch (Exception ignored) {}
