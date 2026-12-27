@@ -85,7 +85,8 @@ public class QuestEvents {
             complete(player, "q4");
         }
 
-        if (!(event.getEntity() instanceof Zombie zombie)) return;
+        // Проверяем, является ли убитая сущность зомби или мобом из Mutants and Zombies
+        if (!(event.getEntity() instanceof Zombie) && !isMutantsZombiesEntity(event.getEntity())) return;
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
 
         QuestManager.addKill(player.getUUID());
@@ -95,7 +96,8 @@ public class QuestEvents {
         if (kills >= 25) complete(player, "q17");
         if (kills >= 50) complete(player, "q18");
 
-        QuestManager.addZombieType(player.getUUID(), zombie.getType().getDescriptionId());
+        // Учитываем тип зомби (ванильный или из Mutants and Zombies)
+        QuestManager.addZombieType(player.getUUID(), event.getEntity().getType().getDescriptionId());
         if (QuestManager.getZombieTypesCount(player.getUUID()) >= 6) {
             complete(player, "q19");
         }
@@ -106,20 +108,25 @@ public class QuestEvents {
             ItemStack note = createNote();
             if (!note.isEmpty()) {
                 ItemEntity itemEntity = new ItemEntity(
-                    zombie.level(),
-                    zombie.getX(),
-                    zombie.getY() + 0.5D,
-                    zombie.getZ(),
+                    event.getEntity().level(),
+                    event.getEntity().getX(),
+                    event.getEntity().getY() + 0.5D,
+                    event.getEntity().getZ(),
                     note
                 );
                 itemEntity.setDefaultPickUpDelay();
-                boolean added = zombie.level().addFreshEntity(itemEntity);
+                boolean added = event.getEntity().level().addFreshEntity(itemEntity);
                 if (added) {
                     QuestManager.setNoteDropped(player.getUUID());
                     complete(player, "q20");
                 }
             }
         }
+    }
+
+    private static boolean isMutantsZombiesEntity(Entity entity) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
+        return id != null && id.getNamespace().equals("mutantszombies");
     }
 
     private static ItemStack createNote() {
@@ -147,7 +154,6 @@ public class QuestEvents {
             true
         );
         book.set(DataComponents.WRITTEN_BOOK_CONTENT, content);
-
         book.set(DataComponents.CUSTOM_NAME, Component.literal("§6Предсмертная записка"));
 
         List<Component> lore = new ArrayList<>();
