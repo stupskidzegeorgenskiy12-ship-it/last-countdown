@@ -5,7 +5,7 @@ license = "MIT"
 [[mods]]
 modId = "lastshelter"
 version = "1.0.0"
-displayName = "Последнее убежище"
+displayName = "Last Shelter"
 description = "Интерфейс заданий с финальным запуском таймера бомбы Kiloton"
 
 [[dependencies.lastshelter]]
