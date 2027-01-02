@@ -287,14 +287,20 @@ public class QuestScreen extends Screen {
                 QuestVisuals.getMaterial("iron"), QuestVisuals.getMaterial("chest"), QuestVisuals.getMaterial("iron")
             }, QuestVisuals.getTable("attachment", Items.CRAFTING_TABLE), color)));
 
-        list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "ОРУЖИЕ (7 КЛАССОВ)", color, "gun", t)));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:glock_17", Items.CROSSBOW), "§fGlock 17", "§716 железа • 9mm — дешёвый старт")));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:ak47", Items.BOW), "§fAKM", "§738 железа, 6 лазурита, 10 брёвен • 7.62")));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:m4a1", Items.BOW), "§fM4A1", "§764 железа, 16 золота, 8 кварца • 5.56")));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:m700", Items.SPECTRAL_ARROW), "§fM700", "§745 железа, 4 золота, 1 алмаз • урон 24")));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:spas12", Items.BOW), "§fSPAS-12", "§764 железа, 12 золота, 1 алмаз, 8 лазурита")));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:rpk", Items.CROSSBOW), "§fRPK", "§756 железа, 12 брёвен, 8 золота, 8 кварца")));
-        list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:rpg7", Items.FIRE_CHARGE), "§fRPG-7", "§770 железа, 8 золота, 4 лазурита, 10 брёвен")));
+        list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "ПИСТОЛЕТЫ И ПП", color, "gun", t)));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:glock_17", Items.CROSSBOW), "§fGlock 17", "§716 железа • 9mm • магазин 17 патронов")));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:ak47", Items.BOW), "§fAKM", "§738 железа, 6 лазурита, 10 брёвен • 7.62x39")));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:m4a1", Items.BOW), "§fM4A1", "§764 железа, 16 золота, 8 кварца • 5.56x45")));
+
+        list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "СНАЙПЕРСКИЕ ВИНТОВКИ", color, "gun", t)));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:m700", Items.SPECTRAL_ARROW), "§fM700", "§745 железа, 4 золота, 1 алмаз • урон 24 (x2 в голову)")));
+
+        list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "ДРОБОВИКИ", color, "shotgun", t)));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:spas12", Items.BOW), "§fSPAS-12", "§764 железа, 12 золота, 1 алмаз, 8 лазурита • 12 Gauge")));
+
+        list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "ПУЛЕМЁТЫ И ТЯЖЁЛОЕ", color, "gun", t)));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:rpk", Items.CROSSBOW), "§fRPK", "§756 железа, 12 брёвен, 8 золота, 8 кварца • 7.62")));
+        list.add(new SizedEntry(24, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczGun("tacz:rpg7", Items.FIRE_CHARGE), "§fRPG-7", "§770 железа, 8 золота, 4 лазурита, 10 брёвен")));
 
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "ПАТРОНЫ И ЯЩИКИ", color, "ammo", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.getTaczAmmo("9mm", Items.GUNPOWDER), "§f9mm", "§71 крафт = 50 патронов (10 меди + 2 пороха)")));
@@ -341,7 +347,7 @@ public class QuestScreen extends Screen {
             final int tier = i;
             list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.superbBlueprint(tier), "§fЧертёж: " + bpNames[tier], "§7Оружие: " + bpWeapons[tier])));
         }
-        list.add(new SizedEntry(60, (g, x, y, w, t) -> drawRecipe(g, x, y, "Цементированный карбид (Cemented Carbide)",
+        list.add(new SizedEntry(64, (g, x, y, w, t) -> drawRecipe(g, x, y, "Цементированный карбид (Cemented Carbide)",
             new ItemStack[]{
                 QuestVisuals.superbTungstenPowder(), QuestVisuals.superbTungstenPowder(), QuestVisuals.superbTungstenPowder(),
                 QuestVisuals.superbTungstenPowder(), QuestVisuals.superbIronPowder(), QuestVisuals.superbTungstenPowder(),
@@ -349,7 +355,7 @@ public class QuestScreen extends Screen {
             }, QuestVisuals.superbCarbide(), color)));
 
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "ПЕРВОЕ ОРУЖИЕ И ПАТРОНЫ", color, "shotgun", t)));
-        list.add(new SizedEntry(60, (g, x, y, w, t) -> drawRecipe(g, x, y, "Дробовик (Homemade Shotgun) — без чертежа",
+        list.add(new SizedEntry(64, (g, x, y, w, t) -> drawRecipe(g, x, y, "Дробовик (Homemade Shotgun) — без чертежа",
             new ItemStack[]{
                 QuestVisuals.superbIronBarrel(), new ItemStack(Items.FLINT_AND_STEEL), QuestVisuals.superbIronBarrel(),
                 new ItemStack(Items.OAK_PLANKS), new ItemStack(Items.REDSTONE), new ItemStack(Items.OAK_PLANKS),
@@ -387,12 +393,10 @@ public class QuestScreen extends Screen {
     private List<SizedEntry> buildKilotonEntries() {
         List<SizedEntry> list = new ArrayList<>();
 
-        // POWER
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "POWER // ЭНЕРГОСЕТЬ", 0x1E4A7A, "power", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonSolar(), "§fСолнечные панели (Power)", "§7Работают на Forge Energy (FE). Можно использовать любые энергомоды.")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonCable(), "§fКабели мода", "§7Передают до 1 000 000 FE/t между станками.")));
 
-        // FISSION
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "FISSION // УРАН И ОБОГАЩЕНИЕ", 0x1A4A8A, "fission", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonUraniumOre(), "§fУрановая руда", "§7Основной ресурс ядерной программы. Ищи глубоко под землёй")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonMill(), "§fУрановая мельница (Uranium Mill)", "§7Первый этап переработки руды")));
@@ -400,18 +404,15 @@ public class QuestScreen extends Screen {
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonBreeder(), "§fРеактор-размножитель (Breeder Reactor)", "§7Наработка плутония из урана")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonFoundry(), "§fЛитейная сердечников (Core Foundry)", "§7Отливка ядерных сердечников для бомб")));
 
-        // BOMBS
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "BOMBS // БОЕГОЛОВКИ", 0x6A2010, "bomb", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonNuclearBomb(), "§fЯдерная бомба (Nuclear Bomb)", "§7До 6 уран/плутониевых сердечников: от 50 т до 115 кт")));
         list.add(new SizedEntry(30, (g, x, y, w, t) -> drawText(g, x, y, w, "§fАктивация: обратный отсчёт, красная кнопка под крышкой, дистанционный детонатор с 6-значным кодом.")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonCore(), "§fЯдро бомбы (Core)", "§7Урановый или плутониевый сердечник из Литейной")));
 
-        // FUSION
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "FUSION // ТЕРМОЯД", 0x3A1A5A, "fusion", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonThermoBomb(), "§fТермоядерная бомба (Thermonuclear Bomb)", "§7Двухступенчатая, дейтерид лития-6. До 15 мегатонн")));
         list.add(new SizedEntry(30, (g, x, y, w, t) -> drawText(g, x, y, w, "§fРеальная двухступенчатая конструкция: плутониевый запал + термоядерное топливо.")));
 
-        // MISSILES
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "MISSILES // РАКЕТЫ И ПУСК", 0x1A3A6A, "missile", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonTacticalMissile(), "§fТактическая ракета", "§7Дальность 20 км")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonIcbm(), "§fМБР / Тяжёлая МБР (Heavy ICBM)", "§7Дальность x3 / платформа 3×3 с башней, мощность 15 Мт")));
@@ -419,13 +420,11 @@ public class QuestScreen extends Screen {
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonConsole(), "§fПульт управления (Launch Console)", "§7Правило двух человек: двум игрокам нужно повернуть ключи")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonDesignator(), "§fЛазерный целеуказатель (Laser Designator)", "§7Наводит связанные пусковые установки на цель")));
 
-        // AIR DEFENSE
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "AIR DEFENSE // ПРО", 0x0E3A1A, "radar", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonRadar(), "§fРадар ПРО", "§7Отображает приближающиеся ракеты (зелёное свечение)")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonInterceptor(), "§fБатарея перехватчиков (Interceptor)", "§7Сбивает вражеские ракеты — без ядерного взрыва")));
         list.add(new SizedEntry(24, (g, x, y, w, t) -> drawText(g, x, y, w, "§fТакже: датчики взрыва и сирены воздушной тревоги для предупреждения об угрозе.")));
 
-        // PROTECTION
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "PROTECTION // ЗАЩИТА", 0xC8A010, "radiation", t)));
         list.add(new SizedEntry(40, (g, x, y, w, t) -> drawText(g, x, y, w,
             "§fПоследствия: радиоактивные осадки (дрейфуют по ветру и распадаются), радиационная болезнь, «чёрные дожди» и «Красный лес». Незагруженные чанки получат урон при следующей загрузке.")));
@@ -435,12 +434,10 @@ public class QuestScreen extends Screen {
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonIodide(), "§fЙодид калия (Potassium Iodide)", "§7Снижает эффект радиационного поражения")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonGeiger(), "§fСчётчик Гейгера (Geiger Counter)", "§7Мониторинг уровня радиации вокруг")));
 
-        // BUNKER
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "BUNKER // УБЕЖИЩЕ", 0x4A5560, "bunker", t)));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonSurveyMeter(), "§fИзмеритель убежища (Shelter Survey Meter)", "§7Показывает слабые места бункера")));
         list.add(new SizedEntry(20, (g, x, y, w, t) -> drawItemRow(g, x, y, QuestVisuals.kilotonVaultDoor(), "§fВзрывозащитная дверь 3×3 / 5×5", "§7Выдерживает давление до 2 000 psi")));
 
-        // AFTERMATH + ESCALATION
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "AFTERMATH // ПОСЛЕДСТВИЯ", 0x3A2A1A, "aftermath", t)));
         list.add(new SizedEntry(40, (g, x, y, w, t) -> drawText(g, x, y, w,
             "§fРадиоактивные осадки дрейфуют по ветру и со временем распадаются. «Красный лес» и «чёрные дожди» меняют мир после удара.")));
@@ -449,7 +446,6 @@ public class QuestScreen extends Screen {
         list.add(new SizedEntry(40, (g, x, y, w, t) -> drawText(g, x, y, w,
             "§fКаждый ваш взрыв, пуск ракеты или убитый солдат приближает обнаружение базы. При обнаружении фракция наносит удар 10 кт — у вас 5 минут на эвакуацию или перехват. Цель: найти и уничтожить Штаб-квартиру (Command Center).")));
 
-        // ИТОГ
         list.add(new SizedEntry(22, (g, x, y, w, t) -> drawBanner(g, x, y, w, "КРАТКИЙ ИТОГ", 0x3A2A1A, "aftermath", t)));
         list.add(new SizedEntry(50, (g, x, y, w, t) -> drawText(g, x, y, w,
             "1. Постройте энергосеть, мельницу и центрифуги.\n2. Наладьте цикл: уран → обогащение → плутоний → сердечники.\n3. Соберите бомбу, проверьте мощность.\n4. Освойте ракеты и ПРО.\n5. Постройте бункер с гермодверями и защитой.")));
