@@ -42,31 +42,20 @@ public class QuestVisuals {
                 if (path.contains(kw)) return new ItemStack(item);
             }
         }
-        if (keywords.length == 0) {
-            for (Item item : BuiltInRegistries.ITEM) {
-                ResourceLocation rl = BuiltInRegistries.ITEM.getKey(item);
-                if (rl.getNamespace().equals(namespace)) return new ItemStack(item);
-            }
-        }
         return ItemStack.EMPTY;
     }
 
     public static ItemStack named(ItemStack stack, String name) {
-        if (!stack.isEmpty()) {
-            stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
-        }
+        if (!stack.isEmpty()) stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
         return stack;
     }
 
     public static ItemStack itemOrFallback(String id, Item fallbackItem) {
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
-        if (item == Items.AIR) return new ItemStack(fallbackItem);
-        return new ItemStack(item);
+        return item == Items.AIR ? new ItemStack(fallbackItem) : new ItemStack(item);
     }
 
-    public static ItemStack createTaczGun() {
-        return getTaczGun("tacz:ak47", Items.CROSSBOW);
-    }
+    public static ItemStack createTaczGun() { return getTaczGun("tacz:ak47", Items.CROSSBOW); }
 
     public static ItemStack getTaczGun(String gunId, Item fallback) {
         if (!VALID_TACZ_GUN_IDS.contains(gunId)) return new ItemStack(fallback);
@@ -79,17 +68,12 @@ public class QuestVisuals {
             tag.putString("AmmoCount", "30");
             stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         } catch (Throwable ignored) {}
-        if (stack.getComponentsPatch().isEmpty()) return new ItemStack(fallback);
-        return stack;
+        return stack.getComponentsPatch().isEmpty() ? new ItemStack(fallback) : stack;
     }
 
-    public static ItemStack getTaczAmmo(String caliber, Item fallback) {
-        return new ItemStack(fallback);
-    }
+    public static ItemStack getTaczAmmo(String caliber, Item fallback) { return new ItemStack(fallback); }
 
-    public static ItemStack getTable(String keyword, Item fallback) {
-        return new ItemStack(fallback);
-    }
+    public static ItemStack getTable(String keyword, Item fallback) { return new ItemStack(fallback); }
 
     public static ItemStack getMaterial(String key) {
         return switch (key) {
@@ -278,10 +262,8 @@ public class QuestVisuals {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if (level == null) return null;
-
         Entity cached = ENTITY_CACHE.get(q.id());
         if (cached != null && cached.level() == level) return cached;
-
         Entity created = type.create(level);
         if (created == null) return null;
         if (q.id().equals("q4") && created instanceof IronGolem golem) {
@@ -377,8 +359,7 @@ public class QuestVisuals {
         }
     }
 
-    // ==================== БАННЕРЫ-РАЗДЕЛЫ ====================
-
+    // ==================== БАННЕРЫ ====================
     public static void drawDitherBand(GuiGraphics g, int x, int y, int w, int h, int color, int phase) {
         int a = (color >> 24) & 0xFF;
         if (a == 0) a = 0x80;
@@ -399,16 +380,11 @@ public class QuestVisuals {
 
     public static void drawBanner(GuiGraphics g, int x, int y, int w, int h, int color, String iconKey, long now) {
         int rgb = color & 0xFFFFFF;
-        // тёмный фон баннера
         g.fill(x, y, x + w, y + h, 0xFF0B1015);
-        // цветная полоса слева
         g.fill(x, y, x + 3, y + h, 0xFF000000 | rgb);
-        // дизеринг-переход к правой части
         drawDitherBand(g, x + w / 3, y + 1, w / 3, h - 2, (0xB0 << 24) | rgb, (int)(now / 140));
-        // лёгкая подсветка верхней грани
         g.fill(x, y, x + w, y + 1, 0x30FFFFFF);
         g.fill(x, y + h - 1, x + w, y + h, 0x50000000);
-        // иконка справа
         int ix = x + w - 23;
         int iy = y + 1;
         drawIcon(g, ix, iy, iconKey, rgb, now);
